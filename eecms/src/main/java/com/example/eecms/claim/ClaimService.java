@@ -1,8 +1,12 @@
 package com.example.eecms.claim;
 
+import com.example.eecms.approval.ApprovalAction;
+import com.example.eecms.approval.ApprovalHistory;
+import com.example.eecms.approval.ApprovalHistoryRepository;
 import com.example.eecms.category.Category;
 import com.example.eecms.claim.ClaimSequence.ClaimSequenceRepository;
 import com.example.eecms.claim.ClaimSequence.ClaimSequenceService;
+import com.example.eecms.expense.Expense;
 import com.example.eecms.user.User;
 import com.example.eecms.user.UserRepository;
 import jakarta.transaction.Transactional;
@@ -14,18 +18,19 @@ import java.util.List;
 
 @Service
 public class ClaimService {
-    public ClaimService(ClaimRepository claimRepository, ClaimSequenceService sequenceService, ClaimSequenceRepository sequenceRepository, UserRepository userRepository) {
+    public ClaimService(ClaimRepository claimRepository, ClaimSequenceService sequenceService, ClaimSequenceRepository sequenceRepository, UserRepository userRepository, ApprovalHistoryRepository approvalHistoryRepository) {
         this.claimRepository = claimRepository;
         this.sequenceService = sequenceService;
         this.sequenceRepository = sequenceRepository;
         this.userRepository = userRepository;
+        this.approvalHistoryRepository = approvalHistoryRepository;
     }
 
     private final ClaimRepository claimRepository;
     private final ClaimSequenceService sequenceService;
     private final ClaimSequenceRepository sequenceRepository;
     private final UserRepository userRepository;
-
+    private final ApprovalHistoryRepository approvalHistoryRepository;
 
     @Transactional
     public Claim createClaim(Claim claim, String username){
@@ -43,8 +48,21 @@ public class ClaimService {
         claim.setEmployee(employee);
         claim.setStatus(ClaimStatus.DRAFT);
         claim.setClaimNumber(sequenceService.generateClaimNumber());
-        claim.setCreatedAt(LocalDateTime.now());
-        return claimRepository.save(claim);
+
+        LocalDateTime now = LocalDateTime.now();
+        claim.setCreatedAt(now);
+
+        Claim savedClaim = claimRepository.save(claim);
+
+        ApprovalHistory history = new ApprovalHistory();
+        history.setClaim(claim);
+        history.setActor(employee);
+        history.setAction(ApprovalAction.CREATED);
+        history.setActedAt(now);
+
+        approvalHistoryRepository.save(history);
+
+        return claimRepository.save(savedClaim);
     }
 
 
@@ -81,11 +99,31 @@ public class ClaimService {
                     "A claim must contain at least one expense");
         }
 
+        // Checking mandatory attachment Todo: If Expense
+        for (Expense expense : claim.getExpenses())
+        {
+            if (expense.getCategory().isReceiptRequired() && (expense.getAttachments() == null || expense.getAttachments().isEmpty())){
+                throw new IllegalArgumentException("Missing required receipt for expense: " + expense.getDescription() );
+            }
+
+        }
+
         claim.setStatus(ClaimStatus.PENDING_MANAGER_APPROVAL);
 
         claim.setSubmittedAt(LocalDateTime.now());
+        IO.println(claim.getSubmittedAt());
+
+        ApprovalHistory history = new ApprovalHistory();
+        history.setClaim(claim);
+        history.setActor(claim.getEmployee());
+        history.setAction(ApprovalAction.SUBMITTED);
+        history.setActedAt(claim.getSubmittedAt());
+
+        approvalHistoryRepository.save(history);
 
         return claimRepository.save(claim);
+
+
 
 
     }

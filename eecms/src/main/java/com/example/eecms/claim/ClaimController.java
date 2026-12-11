@@ -5,6 +5,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/claims")
 public class ClaimController {
@@ -27,15 +29,22 @@ public class ClaimController {
     }
 
     @PostMapping("/{claimId}/submit")
-    ResponseEntity<Claim> updateClaim(@PathVariable Long claimId, Authentication authentication){
+    ResponseEntity<ClaimResponse> updateClaim(@PathVariable Long claimId, Authentication authentication){
 
         String username = authentication.getName();
         Claim submittedClaim = claimService.submitClaim(claimId, username);
 
-        return ResponseEntity.ok(submittedClaim);
+        return ResponseEntity.ok(new ClaimResponse(submittedClaim));
 
     }
 
+    //Todo: for testing
+    @GetMapping("/{claimId}")
+    ResponseEntity<ClaimResponse> viewClaimById(@PathVariable Long claimId){
+        Claim claimList = claimService.viewClaimById(claimId);
+
+        return ResponseEntity.ok(new ClaimResponse(claimList));
+    }
 
 
 }
