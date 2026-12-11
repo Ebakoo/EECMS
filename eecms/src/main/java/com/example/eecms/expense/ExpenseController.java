@@ -1,5 +1,7 @@
 package com.example.eecms.expense;
 
+import com.example.eecms.claim.Claim;
+import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -10,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/claims")
+@RequestMapping("/api/claims/{claimId}/expenses")
 public class ExpenseController {
 
     public ExpenseController(ExpenseRepository expenseRepository, ExpenseService expenseService) {
@@ -21,7 +23,7 @@ public class ExpenseController {
     private final ExpenseRepository expenseRepository;
     private final ExpenseService expenseService;
 
-@PostMapping("/{claimId}/expenses")
+@PostMapping
     ResponseEntity<Expense> addExpenses(@PathVariable Long claimId,
                                         @Valid @RequestBody ExpenseRequest expenseRequest,
                                         Authentication authentication){
@@ -33,7 +35,7 @@ public class ExpenseController {
                 return ResponseEntity.status(HttpStatus.CREATED).body(expense);
 }
 
-@GetMapping("/{claimId}/expenses")
+@GetMapping
     ResponseEntity<List<Expense>> viewExpenseByClaim(@PathVariable Long claimId, Authentication authentication ){
 
     String username = authentication.getName();
@@ -64,5 +66,17 @@ public class ExpenseController {
         return ResponseEntity.ok(updatedExpense);
     }
 
+    @DeleteMapping("/{expenseId}")
+    public ResponseEntity<Void> deleteExpense(@PathVariable Long claimId,
+                                              @PathVariable Long expenseId,
+                                              Authentication authentication){
+        String username = authentication.getName();
+
+        expenseService.deleteExpense(claimId, expenseId, username);
+
+        return ResponseEntity.noContent().build();
+
+
+    }
 
 }

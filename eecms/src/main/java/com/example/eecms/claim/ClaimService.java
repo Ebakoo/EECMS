@@ -59,5 +59,36 @@ public class ClaimService {
     }
 
 
+    @Transactional
+    public Claim submitClaim(Long claimId, String username){
+
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new IllegalArgumentException("ClaimID not found"));
+
+
+        if (!claim.getEmployee().getUsername().equals(username)) {
+            throw new IllegalArgumentException(
+                    "You are not authorized to submit this claim");
+        }
+
+        if (claim.getStatus() != ClaimStatus.DRAFT) {
+            throw new IllegalArgumentException(
+                    "Only draft claims can be submitted");
+        }
+
+        if (claim.getExpenses() == null || claim.getExpenses().isEmpty()){
+            throw new IllegalArgumentException(
+                    "A claim must contain at least one expense");
+        }
+
+        claim.setStatus(ClaimStatus.PENDING_MANAGER_APPROVAL);
+
+        claim.setSubmittedAt(LocalDateTime.now());
+
+        return claimRepository.save(claim);
+
+
+    }
+
 
 }

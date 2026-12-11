@@ -3,10 +3,7 @@ package com.example.eecms.claim;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/claims")
@@ -29,6 +26,15 @@ public class ClaimController {
         }
     }
 
+    @PostMapping("/{claimId}/submit")
+    ResponseEntity<Claim> updateClaim(@PathVariable Long claimId, Authentication authentication){
+
+        String username = authentication.getName();
+        Claim submittedClaim = claimService.submitClaim(claimId, username);
+
+        return ResponseEntity.ok(submittedClaim);
+
+    }
 
 
 

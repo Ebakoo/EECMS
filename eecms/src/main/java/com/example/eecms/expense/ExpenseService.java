@@ -148,4 +148,30 @@ public class ExpenseService {
 
     }
 
+    @Transactional
+    public void deleteExpense(
+            Long claimId, Long expenseId, String username){
+
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(()-> new RuntimeException("Claim not found"));
+
+        if (!claim.getEmployee().getUsername().equals(username)) {
+            throw new RuntimeException("You cannot modify this claim");
+        }
+
+        if (claim.getStatus() != ClaimStatus.DRAFT) {
+            throw new RuntimeException(
+                    "Only expenses belonging to draft claims can be deleted");
+        }
+
+
+        Expense expense = expenseRepository
+                .findByIdAndClaimId(expenseId, claimId)
+                .orElseThrow(() ->
+                        new RuntimeException("Expense not found"));
+
+
+        expenseRepository.delete(expense);
+    }
+
 }
