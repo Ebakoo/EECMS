@@ -1,5 +1,7 @@
 package com.example.eecms.claim;
 
+import com.example.eecms.approval.ApprovalHistory;
+import com.example.eecms.approval.ApprovalHistoryResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -46,5 +48,36 @@ public class ClaimController {
         return ResponseEntity.ok(new ClaimResponse(claimList));
     }
 
+    @GetMapping("/{claimId}/history")
+    public ResponseEntity<List<ApprovalHistoryResponse>> viewApprovalHistory(
+            @PathVariable Long claimId, Authentication authentication){
+
+        String username = authentication.getName();
+
+        List<ApprovalHistory> history = claimService.viewApprovalHistory(claimId, username);
+
+        List<ApprovalHistoryResponse> responses = history.stream()
+                .map(ApprovalHistoryResponse::new).toList();
+
+
+        return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping("/manager/pending")
+    public ResponseEntity<List<ClaimResponse>> viewPendingClaimsForManager(
+            Authentication authentication
+    ) {
+
+        String username = authentication.getName();
+
+        List<Claim> claims =
+                claimService.viewPendingClaimsForManager(username);
+
+        List<ClaimResponse> response = claims.stream()
+                .map(ClaimResponse::new)
+                .toList();
+
+        return ResponseEntity.ok(response);
+    }
 
 }

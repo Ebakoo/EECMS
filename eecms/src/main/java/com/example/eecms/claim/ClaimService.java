@@ -7,6 +7,7 @@ import com.example.eecms.category.Category;
 import com.example.eecms.claim.ClaimSequence.ClaimSequenceRepository;
 import com.example.eecms.claim.ClaimSequence.ClaimSequenceService;
 import com.example.eecms.expense.Expense;
+import com.example.eecms.user.Role;
 import com.example.eecms.user.User;
 import com.example.eecms.user.UserRepository;
 import jakarta.transaction.Transactional;
@@ -122,11 +123,34 @@ public class ClaimService {
         approvalHistoryRepository.save(history);
 
         return claimRepository.save(claim);
-
-
-
-
     }
 
+    public  List<ApprovalHistory> viewApprovalHistory(Long claimId, String username){
+
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Claim not found"));
+
+        if (!claim.getEmployee().getUsername().equals(username)) {
+            throw new IllegalArgumentException(
+                    "You are not authorized to view this claim"
+            );
+        }
+
+        return approvalHistoryRepository.findByClaimIdOrderByActedAtAsc(claimId);
+
+    }
+public List<Claim> viewPendingClaimsForManager(String username){
+
+        User manager = userRepository.findByUsername(username)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found"));
+
+        if (manager.getRole() != Role.MANAGER){
+            throw new IllegalArgumentException( "Only managers can view pending claims");
+        }
+
+        return claimRepository.findByEmployee_DepartmentAndEmployee_RoleAndStatus(manager.getDepartment(),Role.EMPLOYEE, ClaimStatus.PENDING_MANAGER_APPROVAL);
+}
 
 }

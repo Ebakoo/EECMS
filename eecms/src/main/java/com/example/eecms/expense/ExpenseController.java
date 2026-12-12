@@ -24,7 +24,7 @@ public class ExpenseController {
     private final ExpenseService expenseService;
 
 @PostMapping
-    ResponseEntity<Expense> addExpenses(@PathVariable Long claimId,
+    ResponseEntity<ExpenseResponse> addExpenses(@PathVariable Long claimId,
                                         @Valid @RequestBody ExpenseRequest expenseRequest,
                                         Authentication authentication){
                 String username = authentication.getName();
@@ -32,22 +32,23 @@ public class ExpenseController {
                 Expense expense = expenseService.addExpense(
                         claimId,expenseRequest ,username);
 
-                return ResponseEntity.status(HttpStatus.CREATED).body(expense);
+                return ResponseEntity.status(HttpStatus.CREATED).body(new ExpenseResponse(expense));
 }
 
 @GetMapping
-    ResponseEntity<List<Expense>> viewExpenseByClaim(@PathVariable Long claimId, Authentication authentication ){
+    ResponseEntity<List<ExpenseResponse>> viewExpenseByClaim(@PathVariable Long claimId, Authentication authentication ){
 
     String username = authentication.getName();
 
     List<Expense> expenseList = expenseService.viewExpenseByClaim(claimId, username);
 
-    return ResponseEntity.ok(expenseList);
+    List<ExpenseResponse> responses = expenseList.stream().map(ExpenseResponse::new).toList();
+    return ResponseEntity.ok(responses);
 
     }
 
     @PutMapping("/{expenseId}")
-    public ResponseEntity<Expense> updateExpense(
+    public ResponseEntity<ExpenseResponse> updateExpense(
             @PathVariable("claimId") Long claimId,
             @PathVariable("expenseId") Long expenseId,
             @Valid @RequestBody ExpenseRequest expenseRequest,
@@ -63,7 +64,7 @@ public class ExpenseController {
                 username
         );
 
-        return ResponseEntity.ok(updatedExpense);
+        return ResponseEntity.ok(new ExpenseResponse(updatedExpense));
     }
 
     @DeleteMapping("/{expenseId}")
