@@ -29,6 +29,9 @@ public class User {
     private Role role;
     private String department;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "manager_id")
     private User manager;
@@ -101,6 +104,14 @@ public class User {
 
     public void setDepartment(String department) {
         this.department = department;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 
     public User getManager() {

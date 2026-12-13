@@ -68,8 +68,10 @@ public class ClaimService {
 
 
 
-    public List<Claim> viewAllClaims(){
-        return claimRepository.findAll();
+    public List<Claim> viewMyClaims(String username){
+
+
+        return claimRepository.findByEmployee_Username(username);
     }
 
     public Claim viewClaimById(Long id){
@@ -90,10 +92,9 @@ public class ClaimService {
                     "You are not authorized to submit this claim");
         }
 
-        if (claim.getStatus() != ClaimStatus.DRAFT) {
-            throw new IllegalArgumentException(
-                    "Only draft claims can be submitted");
-        }
+        boolean isResubmission = claim.getStatus() == ClaimStatus.RETURNED;
+
+        validateClaimEditable(claim);
 
         if (claim.getExpenses() == null || claim.getExpenses().isEmpty()){
             throw new IllegalArgumentException(
@@ -108,16 +109,23 @@ public class ClaimService {
             }
 
         }
+        LocalDateTime now = LocalDateTime.now();
 
         claim.setStatus(ClaimStatus.PENDING_MANAGER_APPROVAL);
 
-        claim.setSubmittedAt(LocalDateTime.now());
+        claim.setSubmittedAt(now);
+
         IO.println(claim.getSubmittedAt());
 
         ApprovalHistory history = new ApprovalHistory();
+
         history.setClaim(claim);
         history.setActor(claim.getEmployee());
-        history.setAction(ApprovalAction.SUBMITTED);
+
+        history.setAction( isResubmission
+                ? ApprovalAction.RESUBMITTED
+                : ApprovalAction.SUBMITTED);
+
         history.setActedAt(claim.getSubmittedAt());
 
         approvalHistoryRepository.save(history);
@@ -153,6 +161,7 @@ public List<Claim> viewPendingClaimsForManager(String username){
         return claimRepository.findByEmployee_DepartmentAndEmployee_RoleAndStatus(manager.getDepartment(),Role.EMPLOYEE, ClaimStatus.PENDING_MANAGER_APPROVAL);
 }
 
+@Transactional
 public Claim approveClaimByManager(Long claimId, String username){
 
         User manager = userRepository.findByUsername(username)
@@ -192,4 +201,116 @@ public Claim approveClaimByManager(Long claimId, String username){
 
     }
 
+    public List<Claim> viewPendingClaimsForFinanceOfficer(String username){
+
+        User financeOfficer = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (financeOfficer.getRole() != Role.FINANCE_OFFICER) {
+            throw new IllegalArgumentException(
+                    "Only Finance Officers can view pending finance claims"
+            );
+        }
+
+        return claimRepository.findByStatus(ClaimStatus.PENDING_FINANCE_REVIEW);
+    }
+
+
+    @Transactional
+    public Claim approveClaimByFinance(Long claimId, String username){
+
+        User financeOfficer = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (financeOfficer.getRole() != Role.FINANCE_OFFICER) {
+            throw new IllegalArgumentException("Only Finance Officers can approve claims");
+        }
+
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found"));
+
+        if (claim.getStatus() != ClaimStatus.PENDING_FINANCE_REVIEW) {
+            throw new IllegalArgumentException("This claim is not awaiting Finance review");
+        }
+
+        claim.setStatus(ClaimStatus.APPROVED);
+        ApprovalHistory history = new ApprovalHistory();
+        history.setClaim(claim);
+        history.setActor(financeOfficer);
+        history.setAction(ApprovalAction.FINANCE_APPROVED);
+        history.setActedAt(LocalDateTime.now());
+
+        approvalHistoryRepository.save(history);
+
+        return claimRepository.save(claim);
+    }
+
+    @Transactional
+    public Claim returnedClaim(Long claimId, String username, String comment){
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found"));
+
+        returnAuthorizationCheck(user, claim);
+
+        if (comment == null || comment.isBlank()) {
+            throw new IllegalArgumentException("A return comment is required");
+        }
+
+        claim.setStatus(ClaimStatus.RETURNED);
+
+        ApprovalHistory history = new ApprovalHistory();
+        history.setClaim(claim);
+        history.setActor(user);
+        history.setAction(ApprovalAction.RETURNED);
+        history.setComment(comment.trim());
+        history.setActedAt(LocalDateTime.now());
+
+        approvalHistoryRepository.save(history);
+
+        return claimRepository.save(claim);
+    }
+
+    private void validateClaimEditable(Claim claim) {
+
+        if (claim.getStatus() != ClaimStatus.DRAFT &&
+                claim.getStatus() != ClaimStatus.RETURNED) {
+            throw new IllegalArgumentException("Only draft or returned claims can be modified");
+        }
+
+    }
+
+        private void returnAuthorizationCheck(User user, Claim claim){
+            if (user.getRole() == Role.MANAGER) {
+
+                if (claim.getStatus() != ClaimStatus.PENDING_MANAGER_APPROVAL) {
+                    throw new IllegalArgumentException(
+                            "This claim is not awaiting manager approval");
+                }
+
+                if (user.getDepartment() == null ||
+                        !user.getDepartment().equalsIgnoreCase(
+                                claim.getEmployee().getDepartment())) {
+                    throw new IllegalArgumentException(
+                            "You cannot return claims from another department");
+                }
+
+            }
+            else if (user.getRole() == Role.FINANCE_OFFICER) {
+
+                if (claim.getStatus() != ClaimStatus.PENDING_FINANCE_REVIEW) {
+                    throw new IllegalArgumentException(
+                            "This claim is not awaiting Finance review");
+                }
+            }
+
+            else {
+                throw new IllegalArgumentException(
+                        "Only Managers and Finance Officers can return claims");
+            }
+        }
 }

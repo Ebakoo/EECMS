@@ -1,6 +1,8 @@
 package com.example.eecms.user;
 
 import com.example.eecms._dto.UserRegistrationRequest;
+import com.example.eecms.user.updateRequest.UserDepartmentUpdateRequest;
+import com.example.eecms.user.updateRequest.UserRoleUpdateRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -67,5 +69,44 @@ public class UserController {
                 .toList();
 
         return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/{userId}/department")
+    public ResponseEntity<String> changeUserDepartment(
+            @PathVariable Long userId,
+            @Valid @RequestBody UserDepartmentUpdateRequest updateRequest,
+            Authentication authentication
+    ) {
+
+        try {
+            userService.changeUserDepartment(
+                    userId,
+                    updateRequest.getDepartment(),
+                    authentication.getName()
+            );
+
+            return ResponseEntity.ok("User department updated successfully");
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PatchMapping("/{userId}/status")
+    public ResponseEntity<String> changeUserStatus(
+            @PathVariable Long userId, @RequestBody boolean active,
+            Authentication authentication) {
+
+        try {
+            userService.changeUserStatus(userId, active, authentication.getName());
+
+            return ResponseEntity.ok(
+                    active ? "Account activated successfully"
+                            : "Account deactivated successfully"
+            );
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 }

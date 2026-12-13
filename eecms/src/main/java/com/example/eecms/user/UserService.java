@@ -29,8 +29,7 @@ public class UserService {
         user.setLastName(request.getLastName());
         user.setUsername(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setDepartment(request.getDepartment());
-
+        user.setDepartment(request.getDepartment().trim());
 
         user.setRole(Role.EMPLOYEE);
         return userRepository.save(user);
@@ -89,4 +88,53 @@ public class UserService {
         return userRepository.findAll();
     }
 
+    public User changeUserDepartment(Long userId, String newDepartment, String adminUsername){
+
+        User admin = userRepository.findByUsername(adminUsername)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (admin.getRole() != Role.SUPERADMIN) {
+            throw new IllegalArgumentException(
+                    "Only Superadmin can change user departments"
+            );
+        }
+
+        User employee = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (newDepartment == null || newDepartment.isBlank()) {
+            throw new IllegalArgumentException("Department cannot be empty");
+        }
+
+
+        employee.setDepartment(newDepartment.trim());
+
+        return userRepository.save(employee);
+    }
+
+
+    public User changeUserStatus(Long userId, boolean active, String adminUsername) {
+
+        User admin = userRepository.findByUsername(adminUsername)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (admin.getRole() != Role.SUPERADMIN) {
+            throw new IllegalArgumentException(
+                    "Only Superadmin can change account status"
+            );
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (admin.getId().equals(user.getId())) {
+            throw new IllegalArgumentException(
+                    "Superadmin cannot deactivate their own account"
+            );
+        }
+
+        user.setActive(active);
+
+        return userRepository.save(user);
+    }
 }

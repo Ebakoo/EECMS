@@ -1,5 +1,6 @@
-package com.example.eecms.user;
+package com.example.eecms.user.updateRequest;
 
+import com.example.eecms.user.Role;
 import jakarta.validation.constraints.NotNull;
 
 public class UserRoleUpdateRequest {

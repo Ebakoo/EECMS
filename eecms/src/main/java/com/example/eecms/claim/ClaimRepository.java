@@ -8,4 +8,6 @@ import java.util.List;
 public interface ClaimRepository extends JpaRepository<Claim, Long> {
 
     List<Claim> findByEmployee_DepartmentAndEmployee_RoleAndStatus(String department, Role role, ClaimStatus status);
+    List<Claim> findByStatus(ClaimStatus status);
+    List<Claim> findByEmployee_Username(String username);
 }

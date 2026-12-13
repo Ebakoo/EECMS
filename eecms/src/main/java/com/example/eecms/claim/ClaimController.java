@@ -2,6 +2,7 @@ package com.example.eecms.claim;
 
 import com.example.eecms.approval.ApprovalHistory;
 import com.example.eecms.approval.ApprovalHistoryResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -88,6 +89,59 @@ public class ClaimController {
         Claim claim = claimService.approveClaimByManager(claimId, username);
 
         return ResponseEntity.ok(new ClaimResponse(claim));
+    }
+
+
+    @GetMapping("/finance/pending")
+    public ResponseEntity<List<ClaimResponse>> viewPendingClaimsForFinanceOfficer(
+                           Authentication authentication) {
+
+        String username = authentication.getName();
+
+        List<Claim> claimList = claimService.viewPendingClaimsForFinanceOfficer(username);
+
+        List<ClaimResponse> response = claimList.stream()
+                .map(ClaimResponse::new)
+                .toList();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{claimId}/finance/approve")
+    public ResponseEntity<ClaimResponse> approveClaimByFinance(@PathVariable Long claimId, Authentication authentication){
+
+        String username = authentication.getName();
+
+        Claim claim = claimService.approveClaimByFinance(claimId, username);
+
+        return ResponseEntity.ok(new ClaimResponse(claim));
+    }
+
+    @PostMapping("/{claimId}/status/return")
+    public ResponseEntity<ClaimResponse> returnedClaim(
+            @PathVariable Long claimId,
+            @Valid @RequestBody ClaimReturnRequest returnRequest,
+            Authentication authentication){
+
+        String username = authentication.getName();
+        Claim claim = claimService.returnedClaim(claimId, username, returnRequest.getComment());
+
+        return ResponseEntity.ok(new ClaimResponse(claim));
+
+
+    }
+
+    @GetMapping("/my-claims")
+    public ResponseEntity<List<ClaimResponse>> viewMyClaims(
+            Authentication authentication) {
+
+        List<ClaimResponse> claims = claimService
+                .viewMyClaims(authentication.getName())
+                .stream()
+                .map(ClaimResponse::new)
+                .toList();
+
+        return ResponseEntity.ok(claims);
     }
 
 }

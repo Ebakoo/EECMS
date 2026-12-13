@@ -33,8 +33,9 @@ public class ExpenseService {
             throw new RuntimeException("You cannot modify this claim because this claim isn't owned by you");
         }
 
-        if (claim.getStatus() != ClaimStatus.DRAFT){
-            throw new RuntimeException("Expenses can only be added to draft claims");
+        if (claim.getStatus() != ClaimStatus.DRAFT &&
+                claim.getStatus() != ClaimStatus.RETURNED){
+            throw new RuntimeException("Expenses can only be added to draft or returned claims");
         }
 
         Category category = categoryRepository.findById(expenseRequest.getCategoryId())
@@ -104,10 +105,10 @@ public class ExpenseService {
         if (!claim.getEmployee().getUsername().equals(username)){
             throw new RuntimeException("You cannot modify this claim because this claim isn't owned by you");
         }
-
-        if(claim.getStatus() != ClaimStatus.DRAFT){
-            throw new RuntimeException("Only draft claims can be modified");
-        }
+        if (claim.getStatus() != ClaimStatus.DRAFT &&
+                claim.getStatus() != ClaimStatus.RETURNED) {
+            throw new IllegalArgumentException(
+                    "Only draft or returned claims can be modified");}
 
         if (expenseRequest.getExpenseDate().isBefore(claim.getStartDate())
                 || expenseRequest.getExpenseDate().isAfter(claim.getEndDate())) {
@@ -159,9 +160,10 @@ public class ExpenseService {
             throw new RuntimeException("You cannot modify this claim");
         }
 
-        if (claim.getStatus() != ClaimStatus.DRAFT) {
-            throw new RuntimeException(
-                    "Only expenses belonging to draft claims can be deleted");
+        if (claim.getStatus() != ClaimStatus.DRAFT &&
+                claim.getStatus() != ClaimStatus.RETURNED) {
+            throw new IllegalArgumentException(
+                    "Only returned expenses and expenses belonging to draft claims can be deleted");
         }
 
 
