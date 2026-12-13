@@ -153,4 +153,43 @@ public List<Claim> viewPendingClaimsForManager(String username){
         return claimRepository.findByEmployee_DepartmentAndEmployee_RoleAndStatus(manager.getDepartment(),Role.EMPLOYEE, ClaimStatus.PENDING_MANAGER_APPROVAL);
 }
 
+public Claim approveClaimByManager(Long claimId, String username){
+
+        User manager = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (manager.getRole() != Role.MANAGER) {
+            throw new IllegalArgumentException("Only managers can approve claims");}
+
+        if (manager.getDepartment() == null || manager.getDepartment().isBlank()) {
+            throw new IllegalArgumentException("Manager has no assigned department");}
+
+
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found"));
+
+        if (!manager.getDepartment().equalsIgnoreCase(claim.getEmployee().getDepartment())){
+            throw new IllegalArgumentException("You cannot approve claims from another department");
+        }
+
+        if (claim.getStatus() != ClaimStatus.PENDING_MANAGER_APPROVAL) {
+            throw new IllegalArgumentException(
+                    "This claim is not awaiting manager approval"
+            );
+        }
+
+        claim.setStatus(ClaimStatus.PENDING_FINANCE_REVIEW);
+
+        ApprovalHistory history = new ApprovalHistory();
+        history.setClaim(claim);
+        history.setActor(manager);
+        history.setAction(ApprovalAction.MANAGER_APPROVED);
+        history.setActedAt(LocalDateTime.now());
+
+        approvalHistoryRepository.save(history);
+
+        return claimRepository.save(claim);
+
+    }
+
 }

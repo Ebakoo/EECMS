@@ -5,6 +5,8 @@ import com.example.eecms._dto.UserRegistrationRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public class UserService {
     public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
@@ -32,6 +34,59 @@ public class UserService {
 
         user.setRole(Role.EMPLOYEE);
         return userRepository.save(user);
+    }
+
+    public User changeUserRole(Long userId, Role newRole, String adminUsername){
+
+
+        User admin = userRepository.findByUsername(adminUsername)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (admin.getRole() != Role.SUPERADMIN) {
+            throw new IllegalArgumentException(
+                    "Only Superadmin can change user roles"
+            );
+        }
+        //Todo: I may have to keep this one away, because admin should also need a privilege to demote the role.
+//        if (newRole != Role.MANAGER &&
+//                newRole != Role.FINANCE_OFFICER) {
+//            throw new IllegalArgumentException(
+//                    "You can only assign MANAGER or FINANCE_OFFICER"
+//            );
+//        }
+
+        if (newRole == null || newRole == Role.SUPERADMIN){
+            throw new IllegalArgumentException("Invalid Role assignment");
+        }
+
+        //Todo: manager must have a department
+            User employee = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Employee not found"));
+
+            if (newRole == Role.MANAGER &&
+                (employee.getDepartment() == null ||
+                        employee.getDepartment().isBlank())) {
+                 throw new IllegalArgumentException(
+                         "Employee must have a department before becoming a manager");
+            }
+
+            employee.setRole(newRole);
+            return userRepository.save(employee);
+
+    }
+
+    public List<User> viewAllUsers(String adminUsername){
+
+        User admin = userRepository.findByUsername(adminUsername)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (admin.getRole() != Role.SUPERADMIN) {
+            throw new IllegalArgumentException(
+                    "Only Superadmin can view all users"
+            );
+        }
+
+        return userRepository.findAll();
     }
 
 }

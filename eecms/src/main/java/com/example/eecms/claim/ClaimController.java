@@ -80,4 +80,14 @@ public class ClaimController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/{claimId}/manager/approve")
+    public ResponseEntity<ClaimResponse> approveClaimByManager(@PathVariable Long claimId, Authentication authentication){
+
+        String username = authentication.getName();
+
+        Claim claim = claimService.approveClaimByManager(claimId, username);
+
+        return ResponseEntity.ok(new ClaimResponse(claim));
+    }
+
 }
