@@ -5,18 +5,33 @@ import Dashboard from './pages/Dashboard'
 import Register from './pages/Register';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
-
+import GuestRoute from './components/GuestRoute';
+import { Navigate } from 'react-router-dom';
+import MainLayout from './layouts/MainLayout';
+import MyClaims from './pages/MyClaims';
+import CreateClaim from './pages/CreateClaim';
 function App() {
     return (
         <BrowserRouter>
         <AuthProvider>
             <Routes>
-                <Route path="/login" element={<Login />} />
-                <Route path="/" element={<ProtectedRoute>
-                                             <Dashboard />
-                                         </ProtectedRoute>} />
-                                         
-                <Route path='/register' element={<Register />} />
+                <Route path="/login" element={  <GuestRoute>
+                                                    <Login />
+                                                </GuestRoute>} />
+                <Route path="/register" element={<GuestRoute>
+                                                    <Register />
+                                                </GuestRoute>}/>
+                <Route element ={<ProtectedRoute>
+                                    <MainLayout />
+                                    </ProtectedRoute>}>
+                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/claims" element={<MyClaims />} />
+                    <Route path="/claims/create" element={<CreateClaim />} />
+                </Route>
+                
+                
+                
+                <Route path="*" element={<Navigate to="/" replace />}/>                        
             </Routes>
         </AuthProvider>
         </BrowserRouter>
