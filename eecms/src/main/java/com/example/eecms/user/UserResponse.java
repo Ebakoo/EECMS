@@ -8,6 +8,7 @@ public class UserResponse {
     private String username;
     private Role role;
     private String department;
+    private boolean isActive;
 
     public UserResponse(User user) {
         this.id = user.getId();
@@ -17,6 +18,7 @@ public class UserResponse {
         this.username = user.getUsername();
         this.role = user.getRole();
         this.department = user.getDepartment();
+        this.isActive = user.isActive();
     }
 
     public Long getId() {
@@ -45,5 +47,9 @@ public class UserResponse {
 
     public String getDepartment() {
         return department;
+    }
+
+    public boolean isActive() {
+        return isActive;
     }
 }
