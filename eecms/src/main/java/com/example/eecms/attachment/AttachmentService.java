@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Set;
 
 @Service
@@ -109,5 +110,43 @@ public class AttachmentService {
 
         return null;
     }
+
+    public List<AttachmentResponse> getAttachments(Long claimId, Long expenseId, String username){
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new RuntimeException("Claim not found"));
+
+        if (!claim.getEmployee().getUsername().equals(username)) {
+            throw new RuntimeException("You cannot view this claim");
+        }
+
+        expenseRepository.findByIdAndClaimId(expenseId, claimId)
+                .orElseThrow(() -> new RuntimeException("Expense not found"));
+
+        return attachmentRepository.findByExpense_Id(expenseId)
+                .stream().map(attach -> new AttachmentResponse(
+                        attach.getId(),
+                        attach.getFileName(),
+                        attach.getContentType()
+                )).toList();
+    }
+
+    public Attachment getAttachment(
+            Long claimId, Long expenseId, Long attachmentId, String username) {
+
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new RuntimeException("Claim not found"));
+
+        if (!claim.getEmployee().getUsername().equals(username)) {
+            throw new RuntimeException("You cannot view this claim");
+        }
+
+        expenseRepository.findByIdAndClaimId(expenseId, claimId)
+                .orElseThrow(() -> new RuntimeException("Expense not found"));
+
+        return attachmentRepository
+                .findByIdAndExpense_Id(attachmentId, expenseId)
+                .orElseThrow(() -> new RuntimeException("Attachment not found"));
+    }
+
 
 }
