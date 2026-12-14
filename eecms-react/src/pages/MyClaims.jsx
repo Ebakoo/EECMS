@@ -1,12 +1,14 @@
 
 import { useEffect, useState } from "react";
 import { getMyClaims } from "../api/claimApi";
+import { useNavigate } from "react-router-dom";
 
 function MyClaims() {
     const [claims, setClaims] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [selectedStatus, setSelectedStatus] = useState("ALL");
+    const navigate = useNavigate();
 
     useEffect(() => {
         const fetchClaims = async () => {
@@ -141,6 +143,7 @@ function MyClaims() {
                                     <th className="p-3">Start Date</th>
                                     <th className="p-3">End Date</th>
                                     <th className="p-3">Status</th>
+                                    <th className="p-3">Actions</th>
                                 </tr>
                             </thead>
 
@@ -170,6 +173,14 @@ function MyClaims() {
                                             <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusStyle(claim.status)}`}>
                                                 {formatStatus(claim.status)}
                                             </span>
+                                        </td>
+                                        <td className="p-3">
+                                            <button
+                                                onClick={() => navigate(`/claims/${claim.id}`)} 
+                                                className="text-blue-500 hover:text-blue-700"
+                                            >
+                                                View Details
+                                            </button>
                                         </td>
                                     </tr>
                                 ))}

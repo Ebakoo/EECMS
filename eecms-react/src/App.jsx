@@ -10,6 +10,7 @@ import { Navigate } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
 import MyClaims from './pages/MyClaims';
 import CreateClaim from './pages/CreateClaim';
+import ClaimDetails from './pages/ClaimDetails';
 function App() {
     return (
         <BrowserRouter>
@@ -27,6 +28,7 @@ function App() {
                     <Route path="/" element={<Dashboard />} />
                     <Route path="/claims" element={<MyClaims />} />
                     <Route path="/claims/create" element={<CreateClaim />} />
+                    <Route path="/claims/:id" element={<ClaimDetails />} />
                 </Route>
                 
                 
