@@ -24,7 +24,7 @@ function Sidebar() {
 
     const adminLinks = [
         { name: "Dashboard", path: "/" },
-        { name: "Users", path: "/admin/users" },
+        { name: "Users Management", path: "/admin/users" },
         { name: "Categories", path: "/admin/categories" },
     ];
 
@@ -39,6 +39,7 @@ function Sidebar() {
     } else if (user.role === "SUPERADMIN") {
         links = adminLinks;
     }
+
 
     return (
         <aside className="w-64 min-h-screen bg-slate-900 text-white p-5">

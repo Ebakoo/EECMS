@@ -11,6 +11,9 @@ import MainLayout from './layouts/MainLayout';
 import MyClaims from './pages/MyClaims';
 import CreateClaim from './pages/CreateClaim';
 import ClaimDetails from './pages/ClaimDetails';
+import ManagerClaims from './pages/ManagerClaims';
+import FinanceClaims from './pages/FinanceClaims';
+import AdminUsers from './pages/AdminUsers';
 function App() {
     return (
         <BrowserRouter>
@@ -29,6 +32,11 @@ function App() {
                     <Route path="/claims" element={<MyClaims />} />
                     <Route path="/claims/create" element={<CreateClaim />} />
                     <Route path="/claims/:id" element={<ClaimDetails />} />
+                    <Route path="/manager/claims" element={<ManagerClaims />} />
+                    <Route path="/finance/claims" element={<FinanceClaims />} />
+                    <Route path="/admin/users" element={<AdminUsers />} />
+
+
                 </Route>
                 
                 

@@ -1,0 +1,38 @@
+import api from "./axiosConfig";
+
+// Manager: retrieve claims awaiting approval
+export const getManagerPendingClaims = async () => {
+    const response = await api.get("/claims/manager/pending");
+    return response.data;
+};
+
+// Finance: retrieve claims awaiting review
+export const getFinancePendingClaims = async () => {
+    const response = await api.get("/claims/finance/pending");
+    return response.data;
+};
+
+// Manager: approve claim
+export const managerApproveClaim = async (claimId) => {
+    const response = await api.post(
+        `/claims/${claimId}/manager/approve`
+    );
+    return response.data;
+};
+
+// Finance: approve claim
+export const financeApproveClaim = async (claimId) => {
+    const response = await api.post(
+        `/claims/${claimId}/finance/approve`
+    );
+    return response.data;
+};
+
+// Manager or Finance: return claim
+export const returnClaim = async (claimId, comment) => {
+    const response = await api.post(
+        `/claims/${claimId}/status/return`,
+        { comment }
+    );
+    return response.data;
+};
