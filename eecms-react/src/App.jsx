@@ -14,6 +14,7 @@ import ClaimDetails from './pages/ClaimDetails';
 import ManagerClaims from './pages/ManagerClaims';
 import FinanceClaims from './pages/FinanceClaims';
 import AdminUsers from './pages/AdminUsers';
+import FinanceCategories from './components/FinanceCategories';
 function App() {
     return (
         <BrowserRouter>
@@ -35,6 +36,8 @@ function App() {
                     <Route path="/manager/claims" element={<ManagerClaims />} />
                     <Route path="/finance/claims" element={<FinanceClaims />} />
                     <Route path="/admin/users" element={<AdminUsers />} />
+                    <Route path="/finance/categories" element={<FinanceCategories />}
+/>
 
 
                 </Route>

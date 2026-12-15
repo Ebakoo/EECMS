@@ -1,6 +1,8 @@
 package com.example.eecms.category;
 
 
+import com.example.eecms.user.User;
+import com.example.eecms.user.UserRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -8,11 +10,13 @@ import java.util.List;
 
 @Service
 public class CategoryService {
-    public CategoryService(CategoryRepository categoryRepository) {
+    public CategoryService(CategoryRepository categoryRepository, UserRepository userRepository) {
         this.categoryRepository = categoryRepository;
+        this.userRepository = userRepository;
     }
 
     private final CategoryRepository categoryRepository;
+    private final UserRepository userRepository;
 
     public Category createCategory(Category category){
 
@@ -23,6 +27,9 @@ public class CategoryService {
         if(category.getMaxAmountPerUnit() == null || category.getMaxAmountPerUnit().compareTo(BigDecimal.ZERO) <= 0){
             throw new IllegalArgumentException("Maximum amount should be greater than Zero");
         }
+
+//        User user = userRepository.findByUsername(username).orElseThrow(
+//                ()-> new RuntimeException("User not found"));
 
         category.setActive(true);
 

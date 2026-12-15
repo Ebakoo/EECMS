@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class ClaimService {
@@ -74,9 +75,15 @@ public class ClaimService {
         return claimRepository.findByEmployee_Username(username);
     }
 
-    public Claim viewClaimById(Long id){
-        return claimRepository.findById(id).orElseThrow(() ->
+    public Claim viewClaimById(Long id, String username){
+
+        Claim claim = claimRepository.findById(id).orElseThrow(() ->
                     new IllegalArgumentException("ClaimID not found"));
+
+        validateClaimViewAccess(claim, username);
+
+        return claim;
+
     }
 
 
@@ -144,6 +151,7 @@ public class ClaimService {
                     "You are not authorized to view this claim"
             );
         }
+        validateClaimViewAccess(claim, username);
 
         return approvalHistoryRepository.findByClaimIdOrderByActedAtAsc(claimId);
 
@@ -313,4 +321,33 @@ public Claim approveClaimByManager(Long claimId, String username){
                         "Only Managers and Finance Officers can return claims");
             }
         }
+
+    private void validateClaimViewAccess(Claim claim, String username) {
+
+        // Employee owns the claim.
+        if (claim.getEmployee().getUsername().equals(username)) {
+            return;
+        }
+
+        User viewer = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        boolean managerAccess =
+                viewer.getRole() == Role.MANAGER &&
+                        claim.getStatus() == ClaimStatus.PENDING_MANAGER_APPROVAL &&
+                        viewer.getDepartment() != null &&
+                        !viewer.getDepartment().isBlank() &&
+                        Objects.equals(
+                                viewer.getDepartment(),
+                                claim.getEmployee().getDepartment()
+                        );
+
+        boolean financeAccess =
+                viewer.getRole() == Role.FINANCE_OFFICER &&
+                        claim.getStatus() == ClaimStatus.PENDING_FINANCE_REVIEW;
+
+        if (!managerAccess && !financeAccess) {
+            throw new RuntimeException("You cannot view this claim");
+        }
+    }
 }

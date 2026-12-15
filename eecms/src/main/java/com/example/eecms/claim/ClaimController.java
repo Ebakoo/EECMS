@@ -43,8 +43,10 @@ public class ClaimController {
 
     //Todo: for testing
     @GetMapping("/{claimId}")
-    ResponseEntity<ClaimResponse> viewClaimById(@PathVariable Long claimId){
-        Claim claimList = claimService.viewClaimById(claimId);
+    ResponseEntity<ClaimResponse> viewClaimById(@PathVariable Long claimId, Authentication authentication){
+        String username = authentication.getName();
+
+        Claim claimList = claimService.viewClaimById(claimId, username);
 
         return ResponseEntity.ok(new ClaimResponse(claimList));
     }

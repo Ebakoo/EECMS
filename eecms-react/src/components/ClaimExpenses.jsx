@@ -4,6 +4,7 @@ import { getExpensesByClaim, addExpense, updateExpense, deleteExpense } from "..
 import { getActiveCategories } from "../api/categoryApi";
 import ExpenseAttachment from "./ExpenseAttachement";
 
+
 const emptyForm = {
     categoryId: "",
     expenseDate: "",
@@ -184,6 +185,7 @@ function ClaimExpenses({ claimId, editable }) {
                                 className="w-full border border-slate-300 rounded-lg px-3 py-2"
                             >
                                 <option value="">Select a category</option>
+                               
 
                                 {categories.map(category => (
                                     <option

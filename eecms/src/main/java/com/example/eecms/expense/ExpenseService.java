@@ -5,22 +5,28 @@ import com.example.eecms.category.CategoryRepository;
 import com.example.eecms.claim.Claim;
 import com.example.eecms.claim.ClaimRepository;
 import com.example.eecms.claim.ClaimStatus;
+import com.example.eecms.user.Role;
+import com.example.eecms.user.User;
+import com.example.eecms.user.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class ExpenseService {
-    public ExpenseService(ExpenseRepository expenseRepository, ClaimRepository claimRepository, CategoryRepository categoryRepository) {
+    public ExpenseService(ExpenseRepository expenseRepository, ClaimRepository claimRepository, CategoryRepository categoryRepository, UserRepository userRepository) {
         this.expenseRepository = expenseRepository;
         this.claimRepository = claimRepository;
         this.categoryRepository = categoryRepository;
+        this.userRepository = userRepository;
     }
     private final ExpenseRepository expenseRepository;
     private final ClaimRepository claimRepository;
     private final CategoryRepository categoryRepository;
+    private final UserRepository userRepository;
 
     @Transactional
     public Expense addExpense(Long claimId,
@@ -88,9 +94,7 @@ public class ExpenseService {
         Claim claim = claimRepository.findById(claimId).orElseThrow(
                 () -> new RuntimeException("Claim Not Found"));
 
-        if (!claim.getEmployee().getUsername().equals(username)){
-            throw new RuntimeException("You cannot view this claim");
-        }
+        validateClaimViewAccess(claim, username);
 
         return expenseRepository.findByClaimId(claimId);
 
@@ -176,4 +180,30 @@ public class ExpenseService {
         expenseRepository.delete(expense);
     }
 
-}
+    private void validateClaimViewAccess(Claim claim, String username) {
+        if (claim.getEmployee().getUsername().equals(username)) {
+            return;
+        }
+        User viewer = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        boolean managerAccess =
+                viewer.getRole() == Role.MANAGER &&
+                        claim.getStatus() == ClaimStatus.PENDING_MANAGER_APPROVAL &&
+                        viewer.getDepartment() != null &&
+                        !viewer.getDepartment().isBlank() &&
+                        Objects.equals(
+                                viewer.getDepartment(),
+                                claim.getEmployee().getDepartment()
+                        );
+        boolean financeAccess =
+                viewer.getRole() == Role.FINANCE_OFFICER &&
+                        claim.getStatus() == ClaimStatus.PENDING_FINANCE_REVIEW;
+
+        if (!managerAccess && !financeAccess) {
+            throw new RuntimeException("You cannot view this claim");
+        }
+
+    }
+
+    }

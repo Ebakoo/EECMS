@@ -25,4 +25,28 @@ public class ApprovalHistoryResponse {
         this.comment = history.getComment();
         this.actedAt = history.getActedAt();
     }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getActorId() {
+        return actorId;
+    }
+
+    public String getActorName() {
+        return actorName;
+    }
+
+    public ApprovalAction getAction() {
+        return action;
+    }
+
+    public String getComment() {
+        return comment;
+    }
+
+    public LocalDateTime getActedAt() {
+        return actedAt;
+    }
 }

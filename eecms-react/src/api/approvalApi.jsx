@@ -36,3 +36,9 @@ export const returnClaim = async (claimId, comment) => {
     );
     return response.data;
 };
+
+
+export const getApprovalHistory = async (claimId) => {
+    const response = await api.get(`/claims/${claimId}/history`);
+    return response.data;
+};

@@ -18,14 +18,14 @@ function Sidebar() {
     ];
 
     const financeLinks = [
-        { name: "Dashboard", path: "/" },
-        { name: "Finance Review", path: "/finance/claims" },
+    { name: "Dashboard", path: "/" },
+    { name: "Finance Review", path: "/finance/claims" },
+    { name: "Manage Categories", path: "/finance/categories" },
     ];
 
     const adminLinks = [
         { name: "Dashboard", path: "/" },
         { name: "Users Management", path: "/admin/users" },
-        { name: "Categories", path: "/admin/categories" },
     ];
 
     let links = [];
@@ -40,6 +40,7 @@ function Sidebar() {
         links = adminLinks;
     }
 
+    
 
     return (
         <aside className="w-64 min-h-screen bg-slate-900 text-white p-5">

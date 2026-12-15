@@ -5,25 +5,31 @@ import com.example.eecms.claim.ClaimRepository;
 import com.example.eecms.claim.ClaimStatus;
 import com.example.eecms.expense.Expense;
 import com.example.eecms.expense.ExpenseRepository;
+import com.example.eecms.user.Role;
+import com.example.eecms.user.User;
+import com.example.eecms.user.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 @Service
 public class AttachmentService {
 
-    public AttachmentService(AttachmentRepository attachmentRepository, ClaimRepository claimRepository, ExpenseRepository expenseRepository) {
+    public AttachmentService(AttachmentRepository attachmentRepository, ClaimRepository claimRepository, ExpenseRepository expenseRepository, UserRepository userRepository) {
         this.attachmentRepository = attachmentRepository;
         this.claimRepository = claimRepository;
         this.expenseRepository = expenseRepository;
+        this.userRepository = userRepository;
     }
 
     private final AttachmentRepository attachmentRepository;
     private final ClaimRepository claimRepository;
     private final ExpenseRepository expenseRepository;
+    private final UserRepository userRepository;
 
     public AttachmentResponse uploadAttachment(Long claimId, Long expenseId,
                                                MultipartFile file, String username) throws IOException {
@@ -136,9 +142,7 @@ public class AttachmentService {
         Claim claim = claimRepository.findById(claimId)
                 .orElseThrow(() -> new RuntimeException("Claim not found"));
 
-        if (!claim.getEmployee().getUsername().equals(username)) {
-            throw new RuntimeException("You cannot view this claim");
-        }
+        validateClaimViewAccess(claim, username);
 
         expenseRepository.findByIdAndClaimId(expenseId, claimId)
                 .orElseThrow(() -> new RuntimeException("Expense not found"));
@@ -148,5 +152,32 @@ public class AttachmentService {
                 .orElseThrow(() -> new RuntimeException("Attachment not found"));
     }
 
+    private void validateClaimViewAccess(Claim claim, String username) {
+
+        if (claim.getEmployee().getUsername().equals(username)) {
+            return;
+        }
+
+        User viewer = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        boolean managerAccess =
+                viewer.getRole() == Role.MANAGER &&
+                        claim.getStatus() == ClaimStatus.PENDING_MANAGER_APPROVAL &&
+                        viewer.getDepartment() != null &&
+                        !viewer.getDepartment().isBlank() &&
+                        Objects.equals(
+                                viewer.getDepartment(),
+                                claim.getEmployee().getDepartment()
+                        );
+
+        boolean financeAccess =
+                viewer.getRole() == Role.FINANCE_OFFICER &&
+                        claim.getStatus() == ClaimStatus.PENDING_FINANCE_REVIEW;
+
+        if (!managerAccess && !financeAccess) {
+            throw new RuntimeException("You cannot view this claim");
+        }
+    }
 
 }
