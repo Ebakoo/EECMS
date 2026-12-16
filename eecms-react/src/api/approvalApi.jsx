@@ -42,3 +42,11 @@ export const getApprovalHistory = async (claimId) => {
     const response = await api.get(`/claims/${claimId}/history`);
     return response.data;
 };
+
+export const getAllApprovalHistory = async (scope) => {
+    const response = await api.get("/approval-history", {
+        params: scope ? { scope } : {}
+    });
+
+    return response.data;
+};

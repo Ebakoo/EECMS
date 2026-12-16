@@ -242,7 +242,6 @@ function ClaimDetails() {
                         )
                     }
                 />
-                <ApprovalHistory claimId={claim.id} />
             </div>
 
             {/* Reviewer actions */}

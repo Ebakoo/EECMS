@@ -1,8 +1,14 @@
+
 import { useEffect, useState } from "react";
+import { Navigate } from "react-router-dom";
 import {
     getActiveCategories,
-    createCategory
+    createCategory,
+    updateCategory,
+    deactivateCategory,
+    deleteCategory
 } from "../api/categoryApi";
+import { useAuth } from "../context/AuthContext";
 
 const emptyForm = {
     name: "",
@@ -12,14 +18,28 @@ const emptyForm = {
 };
 
 function FinanceCategories() {
+    const { user } = useAuth();
+
     const [categories, setCategories] = useState([]);
     const [form, setForm] = useState(emptyForm);
 
+    const [editingId, setEditingId] = useState(null);
+
     const [loading, setLoading] = useState(true);
-    const [creating, setCreating] = useState(false);
+    const [saving, setSaving] = useState(false);
 
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
+
+    const isSuperAdmin = user?.role === "SUPERADMIN";
+
+    // Only Finance Officer and Superadmin can manage categories
+    if (
+        user?.role !== "FINANCE_OFFICER" &&
+        user?.role !== "SUPERADMIN"
+    ) {
+        return <Navigate to="/" replace />;
+    }
 
     const fetchCategories = async () => {
         try {
@@ -52,6 +72,11 @@ function FinanceCategories() {
         }));
     };
 
+    const resetForm = () => {
+        setForm(emptyForm);
+        setEditingId(null);
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -59,34 +84,123 @@ function FinanceCategories() {
         setSuccess("");
 
         try {
-            setCreating(true);
+            setSaving(true);
 
-            await createCategory({
+            const categoryData = {
                 ...form,
                 maxAmountPerUnit: Number(form.maxAmountPerUnit)
-            });
+            };
 
-            setForm(emptyForm);
-            setSuccess("Expense category created successfully.");
+            if (editingId !== null) {
+                await updateCategory(editingId, categoryData);
+                setSuccess("Category updated successfully.");
+            } else {
+                await createCategory(categoryData);
+                setSuccess("Category created successfully.");
+            }
 
+            resetForm();
             await fetchCategories();
 
         } catch (err) {
-            console.error("Error creating category:", err);
+            console.error("Error saving category:", err);
 
             setError(
                 typeof err.response?.data === "string"
                     ? err.response.data
                     : err.response?.data?.message ||
-                      "Unable to create category."
+                      "Unable to save category."
             );
         } finally {
-            setCreating(false);
+            setSaving(false);
+        }
+    };
+
+    const handleEdit = (category) => {
+        setError("");
+        setSuccess("");
+
+        setEditingId(category.id);
+
+        setForm({
+            name: category.name,
+            description: category.description || "",
+            maxAmountPerUnit: category.maxAmountPerUnit,
+            receiptRequired: category.receiptRequired
+        });
+
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+    };
+
+    const handleDeactivate = async (category) => {
+        const confirmed = window.confirm(
+            `Are you sure you want to deactivate "${category.name}"?`
+        );
+
+        if (!confirmed) return;
+
+        try {
+            setError("");
+            setSuccess("");
+
+            await deactivateCategory(category.id);
+
+            if (editingId === category.id) {
+                resetForm();
+            }
+
+            setSuccess("Category deactivated successfully.");
+            await fetchCategories();
+
+        } catch (err) {
+            console.error("Error deactivating category:", err);
+
+            setError(
+                typeof err.response?.data === "string"
+                    ? err.response.data
+                    : err.response?.data?.message ||
+                      "Unable to deactivate category."
+            );
+        }
+    };
+
+    const handleDelete = async (category) => {
+        const confirmed = window.confirm(
+            `PERMANENTLY DELETE "${category.name}"?\n\nThis action cannot be undone.`
+        );
+
+        if (!confirmed) return;
+
+        try {
+            setError("");
+            setSuccess("");
+
+            await deleteCategory(category.id);
+
+            if (editingId === category.id) {
+                resetForm();
+            }
+
+            setSuccess("Category permanently deleted.");
+            await fetchCategories();
+
+        } catch (err) {
+            console.error("Error deleting category:", err);
+
+            setError(
+                typeof err.response?.data === "string"
+                    ? err.response.data
+                    : err.response?.data?.message ||
+                      "Unable to delete category."
+            );
         }
     };
 
     return (
-        <div className="max-w-5xl mx-auto space-y-6">
+        <div className="max-w-6xl mx-auto space-y-6">
 
             <div>
                 <h1 className="text-2xl font-bold text-slate-800">
@@ -112,11 +226,13 @@ function FinanceCategories() {
                 </div>
             )}
 
-            {/* Create Category Form */}
+            {/* Create / Edit Form */}
             <div className="bg-white rounded-xl shadow-sm p-6 space-y-5">
 
                 <h2 className="text-lg font-semibold text-slate-800">
-                    Create New Category
+                    {editingId !== null
+                        ? "Update Category"
+                        : "Create New Category"}
                 </h2>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -191,14 +307,30 @@ function FinanceCategories() {
 
                     </div>
 
-                    <div className="flex justify-end">
+                    <div className="flex justify-end gap-3">
+
+                        {editingId !== null && (
+                            <button
+                                type="button"
+                                onClick={resetForm}
+                                className="px-5 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50"
+                            >
+                                Cancel
+                            </button>
+                        )}
+
                         <button
                             type="submit"
-                            disabled={creating}
+                            disabled={saving}
                             className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
                         >
-                            {creating ? "Creating..." : "Create Category"}
+                            {saving
+                                ? "Saving..."
+                                : editingId !== null
+                                    ? "Update Category"
+                                    : "Create Category"}
                         </button>
+
                     </div>
 
                 </form>
@@ -213,6 +345,7 @@ function FinanceCategories() {
                     </h2>
 
                     <button
+                        type="button"
                         onClick={fetchCategories}
                         className="text-sm text-blue-600 hover:underline"
                     >
@@ -238,12 +371,14 @@ function FinanceCategories() {
                                     <th className="p-3">Description</th>
                                     <th className="p-3">Maximum Per Unit</th>
                                     <th className="p-3">Receipt Required</th>
+                                    <th className="p-3">Actions</th>
                                 </tr>
                             </thead>
 
                             <tbody className="divide-y">
                                 {categories.map(category => (
                                     <tr key={category.id}>
+
                                         <td className="p-3 font-medium">
                                             {category.name}
                                         </td>
@@ -266,6 +401,39 @@ function FinanceCategories() {
                                                 ? "Yes"
                                                 : "No"}
                                         </td>
+
+                                        <td className="p-3">
+                                            <div className="flex flex-wrap gap-2">
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleEdit(category)}
+                                                    className="text-blue-600 hover:underline"
+                                                >
+                                                    Edit
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDeactivate(category)}
+                                                    className="text-orange-600 hover:underline"
+                                                >
+                                                    Deactivate
+                                                </button>
+
+                                                {isSuperAdmin && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleDelete(category)}
+                                                        className="text-red-600 hover:underline"
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                )}
+
+                                            </div>
+                                        </td>
+
                                     </tr>
                                 ))}
                             </tbody>

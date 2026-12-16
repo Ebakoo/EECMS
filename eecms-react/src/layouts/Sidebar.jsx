@@ -10,22 +10,27 @@ function Sidebar() {
         { name: "Dashboard", path: "/" },
         { name: "My Claims", path: "/claims" },
         { name: "Create Claim", path: "/claims/create" },
+        { name: "Approval History", path: "/approval-history" },
+
     ];
 
     const managerLinks = [
         { name: "Dashboard", path: "/" },
         { name: "Pending Claims", path: "/manager/claims" },
+        { name: "Approval History", path: "/approval-history" },
     ];
 
     const financeLinks = [
     { name: "Dashboard", path: "/" },
     { name: "Finance Review", path: "/finance/claims" },
     { name: "Manage Categories", path: "/finance/categories" },
+    { name: "Approval History", path: "/approval-history" },
     ];
 
     const adminLinks = [
         { name: "Dashboard", path: "/" },
         { name: "Users Management", path: "/admin/users" },
+        { name: "Approval History", path: "/approval-history" },
     ];
 
     let links = [];

@@ -15,6 +15,7 @@ import ManagerClaims from './pages/ManagerClaims';
 import FinanceClaims from './pages/FinanceClaims';
 import AdminUsers from './pages/AdminUsers';
 import FinanceCategories from './components/FinanceCategories';
+import ApprovalHistoryPage from './pages/ApprovalHistoryPage';
 function App() {
     return (
         <BrowserRouter>
@@ -36,13 +37,11 @@ function App() {
                     <Route path="/manager/claims" element={<ManagerClaims />} />
                     <Route path="/finance/claims" element={<FinanceClaims />} />
                     <Route path="/admin/users" element={<AdminUsers />} />
-                    <Route path="/finance/categories" element={<FinanceCategories />}
-/>
-
-
+                    <Route path="/finance/categories" element={<FinanceCategories />} />
+                    <Route path="/approval-history" element={<ApprovalHistoryPage />} />
                 </Route>
                 
-                
+                    
                 
                 <Route path="*" element={<Navigate to="/" replace />}/>                        
             </Routes>

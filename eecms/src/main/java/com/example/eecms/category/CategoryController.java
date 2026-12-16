@@ -2,6 +2,7 @@ package com.example.eecms.category;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,9 +19,12 @@ public class CategoryController {
     private final CategoryRepository categoryRepository;
 
     @PostMapping("/create")
-    public ResponseEntity<?> createCategory(@RequestBody Category category){
+    public ResponseEntity<?> createCategory(@RequestBody Category category, Authentication authentication){
+
+        String username = authentication.getName();
+
         try {
-        Category savedCategory = categoryService.createCategory(category);
+        Category savedCategory = categoryService.createCategory(category, username);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedCategory);
         }
         catch (IllegalArgumentException e) {
@@ -52,10 +56,10 @@ public class CategoryController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateCategoryById(@PathVariable long id, @RequestBody Category category){
-
+    public ResponseEntity<?> updateCategoryById(@PathVariable long id, @RequestBody Category category, Authentication authentication){
+            String username = authentication.getName();
        try {
-        Category newCategory = categoryService.updateCategory(id, category);
+        Category newCategory = categoryService.updateCategory(id, category, username);
             return ResponseEntity.ok(newCategory);
        }
        catch (IllegalArgumentException e){
@@ -64,14 +68,32 @@ public class CategoryController {
     }
 
     @PatchMapping("/{id}/deactivate")
-    public ResponseEntity<?> deactivateCategoryById(@PathVariable long id){
-
+    public ResponseEntity<?> deactivateCategoryById(@PathVariable long id, Authentication authentication){
+        String username = authentication.getName();
        try {
-        Category newCategory = categoryService.deactivateCategory(id);
+        Category newCategory = categoryService.deactivateCategory(id, username);
         return ResponseEntity.ok(newCategory);
        }
        catch (IllegalArgumentException e){
            return ResponseEntity.status(HttpStatus.NOT_FOUND)
                    .body(e.getMessage());       }
     }
+
+    @DeleteMapping("/{id}/delete")
+    ResponseEntity<?> deleteCategory(@PathVariable Long id, Authentication authentication) {
+        String username = authentication.getName();
+    try {
+        categoryService.deleteCategory(id, username);
+        return ResponseEntity.noContent().build();
+    }
+    catch (IllegalArgumentException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(e.getMessage());
+
+    } catch (org.springframework.security.access.AccessDeniedException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(e.getMessage());
+    }
+    }
+
 }

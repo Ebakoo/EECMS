@@ -9,4 +9,5 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
 
     List<Expense> findByClaimId(Long claimId);
     Optional<Expense> findByIdAndClaimId(Long id, Long claimId);
+    boolean existsByCategoryId(Long categoryId);
 }

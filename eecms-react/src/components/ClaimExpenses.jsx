@@ -223,8 +223,8 @@ function ClaimExpenses({ claimId, editable }) {
                                 name="quantity"
                                 value={formData.quantity}
                                 onChange={handleChange}
-                                min="0.001"
-                                step="0.001"
+                                min="1"
+                                step="1"
                                 required
                                 className="w-full border border-slate-300 rounded-lg px-3 py-2"
                                 placeholder="e.g. 2"

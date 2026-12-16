@@ -11,6 +11,7 @@ import com.example.eecms.user.Role;
 import com.example.eecms.user.User;
 import com.example.eecms.user.UserRepository;
 import jakarta.transaction.Transactional;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -146,16 +147,77 @@ public class ClaimService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Claim not found"));
 
-        if (!claim.getEmployee().getUsername().equals(username)) {
-            throw new IllegalArgumentException(
-                    "You are not authorized to view this claim"
-            );
-        }
+//        if (!claim.getEmployee().getUsername().equals(username)) {
+//            throw new IllegalArgumentException(
+//                    "You are not authorized to view this claim"
+//            );
+//        }
         validateClaimViewAccess(claim, username);
 
         return approvalHistoryRepository.findByClaimIdOrderByActedAtAsc(claimId);
 
     }
+    public List<ApprovalHistory> viewAllApprovalHistory(String username, String scope){
+
+        User viewer =  userRepository.findByUsername(username).orElseThrow(() ->
+                        new RuntimeException("User not found"));
+
+        //For employee
+        if (viewer.getRole() == Role.EMPLOYEE) {
+
+            return approvalHistoryRepository
+                    .findByClaim_Employee_UsernameOrderByActedAtDesc(username);
+        }
+
+        //For managers
+        if (viewer.getRole() == Role.MANAGER) {
+
+            if ("MY_HISTORY".equalsIgnoreCase(scope)) {
+
+                return approvalHistoryRepository
+                        .findByActor_UsernameOrderByActedAtDesc(
+                                username
+                        );
+            }
+
+            if ("DEPARTMENT".equalsIgnoreCase(scope)) {
+
+                if (viewer.getDepartment() == null ||
+                        viewer.getDepartment().isBlank()) {
+
+                    throw new IllegalArgumentException(
+                            "Your department has not been assigned"
+                    );
+                }
+
+                return approvalHistoryRepository
+                        .findByClaim_Employee_DepartmentIgnoreCaseOrderByActedAtDesc(
+                                viewer.getDepartment()
+                        );
+            }
+
+            throw new IllegalArgumentException(
+                    "Invalid approval history scope"
+            );
+        }
+
+        //For finance officer
+        if (viewer.getRole() == Role.FINANCE_OFFICER ||
+                viewer.getRole() == Role.SUPERADMIN) {
+
+            return approvalHistoryRepository
+                    .findAllByOrderByActedAtDesc();
+        }
+
+        throw new AccessDeniedException(
+                "You are not authorized to view approval history"
+        );
+
+    }
+
+
+
+
 public List<Claim> viewPendingClaimsForManager(String username){
 
         User manager = userRepository.findByUsername(username)
