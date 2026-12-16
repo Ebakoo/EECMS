@@ -11,4 +11,7 @@ public interface ClaimRepository extends JpaRepository<Claim, Long> {
     List<Claim> findByStatus(ClaimStatus status);
     List<Claim> findByEmployee_Username(String username);
 
+    long countByStatus(ClaimStatus status);
+    List<Claim> findTop5ByOrderByCreatedAtDesc();
+
 }

@@ -72,7 +72,7 @@ public class AuthController {
 
         String username = authentication.getName();
 
-        User user = userRepository.findByUsername(username).orElseThrow(()->
+        User user = userRepository.findByUsernameIgnoreCase(username).orElseThrow(()->
                 new UsernameNotFoundException("Username not found"));
 
         AuthUserResponse response = new AuthUserResponse(

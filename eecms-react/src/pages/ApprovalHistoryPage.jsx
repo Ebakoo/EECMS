@@ -1,9 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
-import {
-    getAllApprovalHistory,
-    getClaimAudit
-} from "../api/approvalApi";
+import { getAllApprovalHistory, getClaimAudit, downloadClaimAuditPdf } from "../api/approvalApi";
 import { useAuth } from "../context/AuthContext";
 
 function ApprovalHistoryPage() {
@@ -150,6 +147,8 @@ function ApprovalHistoryPage() {
         });
     };
 
+    
+
     // Open complete claim audit
     const openAudit = async (claimId) => {
 
@@ -190,6 +189,15 @@ function ApprovalHistoryPage() {
 
         window.print();
     };
+
+    const handleDownloadPdf = async () => {
+    try {
+        await downloadClaimAuditPdf(selectedAudit.claimId);
+    } catch (err) {
+        console.error("PDF download failed:", err);
+        setAuditError("Unable to download the audit PDF.");
+    }
+};
 
     return (
 
@@ -631,6 +639,7 @@ function ApprovalHistoryPage() {
                                     </p>
                                 </div>
 
+                                {selectedAudit.showCreatedAt && (
                                 <div>
                                     <p className="text-xs text-slate-500">
                                         Created At
@@ -640,6 +649,7 @@ function ApprovalHistoryPage() {
                                         {formatDate(selectedAudit.createdAt)}
                                     </p>
                                 </div>
+                                )}
 
                             </div>
 
@@ -734,10 +744,10 @@ function ApprovalHistoryPage() {
 
                                 <button
                                     type="button"
-                                    onClick={handlePrint}
+                                    onClick={handleDownloadPdf}
                                     className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-medium"
                                 >
-                                    Print Audit Report
+                                    Download PDF
                                 </button>
 
                             )}

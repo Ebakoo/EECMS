@@ -1,5 +1,6 @@
 package com.example.eecms.user;
 
+import com.example.eecms._dto.ChangePasswordRequest;
 import com.example.eecms._dto.UserRegistrationRequest;
 import com.example.eecms.user.updateRequest.UserDepartmentUpdateRequest;
 import com.example.eecms.user.updateRequest.UserRoleUpdateRequest;
@@ -104,6 +105,25 @@ public class UserController {
                     active ? "Account activated successfully"
                             : "Account deactivated successfully"
             );
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+
+    @PutMapping("/change-password")
+    public ResponseEntity<?> changePassword(
+            @RequestBody ChangePasswordRequest request,
+            Authentication authentication) {
+
+        try {
+            userService.changePassword(
+                    authentication.getName(),
+                    request
+            );
+
+            return ResponseEntity.ok("Password changed successfully");
 
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());

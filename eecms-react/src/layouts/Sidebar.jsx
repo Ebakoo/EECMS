@@ -72,8 +72,17 @@ function Sidebar() {
                     >
                         {link.name}
                     </NavLink>
-
                 ))}
+                     <NavLink
+                        to="/change-password"
+                        className={({ isActive }) =>
+                        `block px-4 py-3 rounded-lg transition ${
+                        isActive
+                        ? "bg-blue-600 text-white"
+                        : "text-slate-300 hover:bg-slate-800"
+                        }` }>
+                            🔒 Change Password
+                    </NavLink>
 
             </nav>
 

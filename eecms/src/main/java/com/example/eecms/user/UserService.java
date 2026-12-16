@@ -1,6 +1,7 @@
 package com.example.eecms.user;
 
 
+import com.example.eecms._dto.ChangePasswordRequest;
 import com.example.eecms._dto.UserRegistrationRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
     public User registerUser(UserRegistrationRequest request){
-        if (userRepository.existsByUsername(request.getUsername())) {
+        if (userRepository.existsByUsernameIgnoreCase(request.getUsername())) {
             throw new IllegalArgumentException("username already exist");
         }
 
@@ -38,7 +39,7 @@ public class UserService {
     public User changeUserRole(Long userId, Role newRole, String adminUsername){
 
 
-        User admin = userRepository.findByUsername(adminUsername)
+        User admin = userRepository.findByUsernameIgnoreCase(adminUsername)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         if (admin.getRole() != Role.SUPERADMIN) {
@@ -76,7 +77,7 @@ public class UserService {
 
     public List<User> viewAllUsers(String adminUsername){
 
-        User admin = userRepository.findByUsername(adminUsername)
+        User admin = userRepository.findByUsernameIgnoreCase(adminUsername)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         if (admin.getRole() != Role.SUPERADMIN) {
@@ -90,7 +91,7 @@ public class UserService {
 
     public User changeUserDepartment(Long userId, String newDepartment, String adminUsername){
 
-        User admin = userRepository.findByUsername(adminUsername)
+        User admin = userRepository.findByUsernameIgnoreCase(adminUsername)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         if (admin.getRole() != Role.SUPERADMIN) {
@@ -115,7 +116,7 @@ public class UserService {
 
     public User changeUserStatus(Long userId, boolean active, String adminUsername) {
 
-        User admin = userRepository.findByUsername(adminUsername)
+        User admin = userRepository.findByUsernameIgnoreCase(adminUsername)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         if (admin.getRole() != Role.SUPERADMIN) {
@@ -136,5 +137,26 @@ public class UserService {
         user.setActive(active);
 
         return userRepository.save(user);
+    }
+
+    public void changePassword(String username, ChangePasswordRequest request){
+
+        User user = userRepository.findByUsernameIgnoreCase(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect");
+        }
+        if (request.getNewPassword() == null ||
+                request.getNewPassword().length() < 8) {
+
+            throw new IllegalArgumentException(
+                    "New password must be at least 8 characters long");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+
+        userRepository.save(user);
+
     }
 }

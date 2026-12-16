@@ -44,7 +44,7 @@ public class AdminInitializer implements ApplicationRunner {
             throw new IllegalStateException("Set Admin password before starting application");
         }
 
-        if (userRepository.existsByUsername(username)){
+        if (userRepository.existsByUsernameIgnoreCase(username)){
             throw new IllegalStateException("The username is already in use");
         }
 

@@ -37,7 +37,7 @@ public class ClaimService {
     @Transactional
     public Claim createClaim(Claim claim, String username){
 
-        User employee = userRepository.findByUsername(username).orElseThrow(
+        User employee = userRepository.findByUsernameIgnoreCase(username).orElseThrow(
                 ()-> new IllegalArgumentException("User not found"));
 
         if (claim.getStartDate() == null || claim.getEndDate() == null) {
@@ -158,7 +158,7 @@ public class ClaimService {
     }
     public List<ApprovalHistory> viewAllApprovalHistory(String username, String scope){
 
-        User viewer =  userRepository.findByUsername(username).orElseThrow(() ->
+        User viewer =  userRepository.findByUsernameIgnoreCase(username).orElseThrow(() ->
                         new RuntimeException("User not found"));
 
         //For employee
@@ -217,7 +217,7 @@ public class ClaimService {
 
 public List<Claim> viewPendingClaimsForManager(String username){
 
-        User manager = userRepository.findByUsername(username)
+        User manager = userRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 
@@ -231,7 +231,7 @@ public List<Claim> viewPendingClaimsForManager(String username){
 @Transactional
 public Claim approveClaimByManager(Long claimId, String username){
 
-        User manager = userRepository.findByUsername(username)
+        User manager = userRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         if (manager.getRole() != Role.MANAGER) {
@@ -270,7 +270,7 @@ public Claim approveClaimByManager(Long claimId, String username){
 
     public List<Claim> viewPendingClaimsForFinanceOfficer(String username){
 
-        User financeOfficer = userRepository.findByUsername(username)
+        User financeOfficer = userRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         if (financeOfficer.getRole() != Role.FINANCE_OFFICER) {
@@ -286,7 +286,7 @@ public Claim approveClaimByManager(Long claimId, String username){
     @Transactional
     public Claim approveClaimByFinance(Long claimId, String username){
 
-        User financeOfficer = userRepository.findByUsername(username)
+        User financeOfficer = userRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         if (financeOfficer.getRole() != Role.FINANCE_OFFICER) {
@@ -315,7 +315,7 @@ public Claim approveClaimByManager(Long claimId, String username){
     @Transactional
     public Claim returnedClaim(Long claimId, String username, String comment){
 
-        User user = userRepository.findByUsername(username)
+        User user = userRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
 
@@ -388,7 +388,7 @@ public Claim approveClaimByManager(Long claimId, String username){
             return;
         }
 
-        User viewer = userRepository.findByUsername(username)
+        User viewer = userRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         boolean managerAccess =
@@ -413,7 +413,7 @@ public Claim approveClaimByManager(Long claimId, String username){
     @Transactional(readOnly = true)
     public ClaimAuditResponse viewClaimAudit(Long claimId, String username){
 
-        User viewer = userRepository.findByUsername(username)
+        User viewer = userRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         Claim claim = claimRepository.findById(claimId)
@@ -464,6 +464,7 @@ public Claim approveClaimByManager(Long claimId, String username){
                         .map(ApprovalHistoryResponse::new)
                         .toList();
 
-        return new ClaimAuditResponse(claim, history);
+        boolean showCreatedAt = claim.getEmployee().getUsername().equals(username) || viewer.getRole() == Role.SUPERADMIN;
+        return new ClaimAuditResponse(claim, history, showCreatedAt);
     }
 }

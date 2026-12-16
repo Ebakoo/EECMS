@@ -184,7 +184,7 @@ public class ExpenseService {
         if (claim.getEmployee().getUsername().equals(username)) {
             return;
         }
-        User viewer = userRepository.findByUsername(username)
+        User viewer = userRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         boolean managerAccess =

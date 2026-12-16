@@ -16,6 +16,7 @@ import FinanceClaims from './pages/FinanceClaims';
 import AdminUsers from './pages/AdminUsers';
 import FinanceCategories from './components/FinanceCategories';
 import ApprovalHistoryPage from './pages/ApprovalHistoryPage';
+import ChangePassword from './pages/changePassword';
 function App() {
     return (
         <BrowserRouter>
@@ -39,6 +40,7 @@ function App() {
                     <Route path="/admin/users" element={<AdminUsers />} />
                     <Route path="/finance/categories" element={<FinanceCategories />} />
                     <Route path="/approval-history" element={<ApprovalHistoryPage />} />
+                    <Route path="/change-password" element={<ChangePassword />}/>
                 </Route>
                 
                     

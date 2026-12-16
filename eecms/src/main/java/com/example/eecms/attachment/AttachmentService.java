@@ -158,7 +158,7 @@ public class AttachmentService {
             return;
         }
 
-        User viewer = userRepository.findByUsername(username)
+        User viewer = userRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         boolean managerAccess =

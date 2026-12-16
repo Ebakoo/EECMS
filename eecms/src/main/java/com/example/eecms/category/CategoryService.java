@@ -34,7 +34,7 @@ public class CategoryService {
             throw new IllegalArgumentException("Maximum amount should be greater than Zero");
         }
 
-        User user = userRepository.findByUsername(username).orElseThrow(
+        User user = userRepository.findByUsernameIgnoreCase(username).orElseThrow(
                 ()-> new RuntimeException("User not found"));
 
         if (user.getRole() != Role.FINANCE_OFFICER && user.getRole() != Role.SUPERADMIN)
@@ -72,7 +72,7 @@ public class CategoryService {
             throw new IllegalArgumentException("The Category max limit cannot be empty or less than 0");
 
         }
-        User user = userRepository.findByUsername(username).orElseThrow(
+        User user = userRepository.findByUsernameIgnoreCase(username).orElseThrow(
                 ()-> new RuntimeException("User not found"));
 
         if (user.getRole() != Role.FINANCE_OFFICER && user.getRole() != Role.SUPERADMIN)
@@ -91,7 +91,7 @@ public class CategoryService {
     public Category deactivateCategory(Long id, String username){
         Category category = findCategoryById(id);
 
-        User user = userRepository.findByUsername(username).orElseThrow(
+        User user = userRepository.findByUsernameIgnoreCase(username).orElseThrow(
                 ()-> new RuntimeException("User not found"));
 
         if (user.getRole() != Role.FINANCE_OFFICER && user.getRole() != Role.SUPERADMIN)
@@ -107,7 +107,7 @@ public class CategoryService {
 
         Category category = findCategoryById(id);
 
-        User user = userRepository.findByUsername(username).orElseThrow(
+        User user = userRepository.findByUsernameIgnoreCase(username).orElseThrow(
                 ()-> new RuntimeException("User not found"));
 
         if (user.getRole() != Role.SUPERADMIN)

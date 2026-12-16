@@ -59,3 +59,33 @@ export const getClaimAudit = async (claimId) => {
 
     return response.data;
 };
+
+
+export const downloadClaimAuditPdf = async (claimId) => {
+
+    const response = await api.get(
+        `/approval-history/claims/${claimId}/pdf`,
+        {
+            responseType: "blob"
+        }
+    );
+
+    const url = window.URL.createObjectURL(
+        new Blob([response.data], {
+            type: "application/pdf"
+        })
+    );
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `Claim-Audit-${claimId}.pdf`;
+
+    document.body.appendChild(link);
+    link.click();
+
+    link.remove();
+
+    window.URL.revokeObjectURL(url);
+};
+

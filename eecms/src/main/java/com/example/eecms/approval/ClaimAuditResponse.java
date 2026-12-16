@@ -24,10 +24,10 @@ public class ClaimAuditResponse {
 
     private LocalDateTime createdAt;
     private LocalDateTime submittedAt;
-
+    private boolean showCreatedAt;
     private List<ApprovalHistoryResponse> history;
 
-    public ClaimAuditResponse(Claim claim, List<ApprovalHistoryResponse> history) {
+    public ClaimAuditResponse(Claim claim, List<ApprovalHistoryResponse> history, boolean showCreatedAt) {
 
         this.claimId = claim.getId();
         this.claimNumber = claim.getClaimNumber();
@@ -51,6 +51,7 @@ public class ClaimAuditResponse {
         this.submittedAt = claim.getSubmittedAt();
 
         this.history = history;
+        this.showCreatedAt = showCreatedAt;
     }
 
     public Long getClaimId() {
@@ -100,4 +101,8 @@ public class ClaimAuditResponse {
     public List<ApprovalHistoryResponse> getHistory() {
         return history;
     }
+    public boolean isShowCreatedAt() {
+        return showCreatedAt;
+    }
+
 }
