@@ -1,8 +1,7 @@
 package com.example.eecms.claim;
 
-import com.example.eecms.approval.ApprovalAction;
-import com.example.eecms.approval.ApprovalHistory;
-import com.example.eecms.approval.ApprovalHistoryRepository;
+import com.example.eecms.approval.*;
+import com.example.eecms.approval.ClaimAuditResponse;
 import com.example.eecms.category.Category;
 import com.example.eecms.claim.ClaimSequence.ClaimSequenceRepository;
 import com.example.eecms.claim.ClaimSequence.ClaimSequenceService;
@@ -10,7 +9,7 @@ import com.example.eecms.expense.Expense;
 import com.example.eecms.user.Role;
 import com.example.eecms.user.User;
 import com.example.eecms.user.UserRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
@@ -216,8 +215,6 @@ public class ClaimService {
     }
 
 
-
-
 public List<Claim> viewPendingClaimsForManager(String username){
 
         User manager = userRepository.findByUsername(username)
@@ -411,5 +408,62 @@ public Claim approveClaimByManager(Long claimId, String username){
         if (!managerAccess && !financeAccess) {
             throw new RuntimeException("You cannot view this claim");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public ClaimAuditResponse viewClaimAudit(Long claimId, String username){
+
+        User viewer = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found"));
+
+        boolean allowed = false;
+
+        if (viewer.getRole() == Role.EMPLOYEE) {
+
+            allowed = claim.getEmployee().getUsername().equals(username);
+
+        }
+
+        else if (viewer.getRole() == Role.MANAGER) {
+
+            boolean sameDepartment =
+                    viewer.getDepartment() != null &&
+                            !viewer.getDepartment().isBlank() &&
+                            claim.getEmployee().getDepartment() != null &&
+                            viewer.getDepartment().equalsIgnoreCase(
+                                    claim.getEmployee().getDepartment()
+                            );
+
+            boolean personallyActed =
+                    approvalHistoryRepository
+                            .existsByClaim_IdAndActor_Username(claimId, username);
+
+            allowed = sameDepartment || personallyActed;
+
+        }
+
+        else if (viewer.getRole() == Role.FINANCE_OFFICER ||
+                viewer.getRole() == Role.SUPERADMIN) {
+
+            allowed = true;
+        }
+
+        if (!allowed) {
+            throw new AccessDeniedException(
+                    "You are not authorized to view this claim audit"
+            );
+        }
+
+        List<ApprovalHistoryResponse> history =
+                approvalHistoryRepository
+                        .findByClaimIdOrderByActedAtAsc(claimId)
+                        .stream()
+                        .map(ApprovalHistoryResponse::new)
+                        .toList();
+
+        return new ClaimAuditResponse(claim, history);
     }
 }

@@ -8,7 +8,7 @@ import com.example.eecms.claim.ClaimStatus;
 import com.example.eecms.user.Role;
 import com.example.eecms.user.User;
 import com.example.eecms.user.UserRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;

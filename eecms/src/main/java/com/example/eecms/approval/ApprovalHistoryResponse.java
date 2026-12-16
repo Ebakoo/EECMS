@@ -6,6 +6,11 @@ public class ApprovalHistoryResponse {
     private Long id;
     private Long actorId;
     private String actorName;
+
+    private Long claimId;
+    private String claimNumber;
+    private String employeeName;
+
     private ApprovalAction action;
     private String comment;
     private LocalDateTime actedAt;
@@ -20,6 +25,14 @@ public class ApprovalHistoryResponse {
                 history.getActor().getFirstName() + " " +
                         history.getActor().getMiddleName() + " "
                         + history.getActor().getLastName();
+
+        this.claimId = history.getClaim().getId();
+        this.claimNumber = history.getClaim().getClaimNumber();
+
+        this.employeeName =
+                history.getClaim().getEmployee().getFirstName()+ " " +
+                history.getClaim().getEmployee().getMiddleName()+ " " +
+                history.getClaim().getEmployee().getLastName();
 
         this.action = history.getAction();
         this.comment = history.getComment();
@@ -36,6 +49,18 @@ public class ApprovalHistoryResponse {
 
     public String getActorName() {
         return actorName;
+    }
+
+    public Long getClaimId() {
+        return claimId;
+    }
+
+    public String getClaimNumber() {
+        return claimNumber;
+    }
+
+    public String getEmployeeName() {
+        return employeeName;
     }
 
     public ApprovalAction getAction() {

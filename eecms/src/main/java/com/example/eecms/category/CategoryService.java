@@ -5,7 +5,7 @@ import com.example.eecms.expense.ExpenseRepository;
 import com.example.eecms.user.Role;
 import com.example.eecms.user.User;
 import com.example.eecms.user.UserRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 

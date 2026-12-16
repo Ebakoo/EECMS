@@ -11,5 +11,7 @@ public interface ApprovalHistoryRepository extends JpaRepository<ApprovalHistory
     List<ApprovalHistory>
     findByClaim_Employee_DepartmentIgnoreCaseOrderByActedAtDesc(String department);
     List<ApprovalHistory> findAllByOrderByActedAtDesc();
+    boolean existsByClaim_IdAndActor_Username(Long claimId, String username);
+
 
 }

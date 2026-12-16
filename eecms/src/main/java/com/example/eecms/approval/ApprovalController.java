@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+
 @RestController
 @RequestMapping("/api/approval-history")
 public class ApprovalController {
@@ -45,4 +46,19 @@ public class ApprovalController {
                     .body(e.getMessage());
         }
     }
+
+
+    @GetMapping("/claims/{claimId}")
+    public ResponseEntity<?> viewClaimAudit(
+            @PathVariable Long claimId,
+            Authentication authentication) {
+
+        ClaimAuditResponse response = claimService.viewClaimAudit(
+                claimId,
+                authentication.getName()
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
 }
