@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import {
     getActiveCategories,
@@ -9,6 +9,7 @@ import {
     deleteCategory
 } from "../api/categoryApi";
 import { useAuth } from "../context/AuthContext";
+import Modal from "../components/Modal";
 
 const emptyForm = {
     name: "",
@@ -22,39 +23,54 @@ function FinanceCategories() {
 
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [processing, setProcessing] = useState(false);
 
     const [form, setForm] = useState(emptyForm);
     const [editingId, setEditingId] = useState(null);
 
-    const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
+    const [modal, setModal] = useState(null);
 
     const isFinanceOfficer = user?.role === "FINANCE_OFFICER";
     const isSuperAdmin = user?.role === "SUPERADMIN";
 
-    if (!isFinanceOfficer && !isSuperAdmin) {
-        return <Navigate to="/" replace />;
-    }
+    const getErrorMessage = (err, fallback) => {
+        return typeof err.response?.data === "string"
+            ? err.response.data
+            : err.response?.data?.message || fallback;
+    };
 
-    const fetchCategories = async () => {
+    const showNotice = (title, description, status = "success") => {
+        setModal({
+            type: "notice",
+            status,
+            title,
+            description
+        });
+    };
+
+    const fetchCategories = useCallback(async () => {
         try {
-            setError("");
             const data = await getActiveCategories();
             setCategories(data);
+            return true;
         } catch (err) {
             console.error("Error loading categories:", err);
-            setError(
-                err.response?.data?.message ||
-                "Unable to load categories."
+
+            showNotice(
+                "Unable to Load Categories",
+                getErrorMessage(err, "Unable to load categories."),
+                "error"
             );
+
+            return false;
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
         fetchCategories();
-    }, []);
+    }, [fetchCategories]);
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -73,11 +89,10 @@ function FinanceCategories() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (!isFinanceOfficer) return;
+        if (!isFinanceOfficer || processing) return;
 
         try {
-            setError("");
-            setSuccess("");
+            setProcessing(true);
 
             const categoryData = {
                 ...form,
@@ -86,24 +101,42 @@ function FinanceCategories() {
 
             if (editingId) {
                 await updateCategory(editingId, categoryData);
-                setSuccess("Category updated successfully.");
+
+                resetForm();
+
+                const loaded = await fetchCategories();
+
+                if (loaded) {
+                    showNotice(
+                        "Category Updated",
+                        "Category updated successfully."
+                    );
+                }
             } else {
                 await createCategory(categoryData);
-                setSuccess("Category created successfully.");
-            }
 
-            resetForm();
-            await fetchCategories();
+                resetForm();
+
+                const loaded = await fetchCategories();
+
+                if (loaded) {
+                    showNotice(
+                        "Category Created",
+                        "Category created successfully."
+                    );
+                }
+            }
 
         } catch (err) {
             console.error("Error saving category:", err);
 
-            setError(
-                typeof err.response?.data === "string"
-                    ? err.response.data
-                    : err.response?.data?.message ||
-                      "Unable to save category."
+            showNotice(
+                "Operation Failed",
+                getErrorMessage(err, "Unable to save category."),
+                "error"
             );
+        } finally {
+            setProcessing(false);
         }
     };
 
@@ -119,84 +152,108 @@ function FinanceCategories() {
             receiptRequired: category.receiptRequired ?? false
         });
 
-        setError("");
-        setSuccess("");
-
         window.scrollTo({
             top: 0,
             behavior: "smooth"
         });
     };
 
-    const handleDeactivate = async (category) => {
+    // Open deactivate confirmation
+    const handleDeactivate = (category) => {
         if (!isFinanceOfficer) return;
 
-        const confirmed = window.confirm(
-            `Deactivate "${category.name}"?`
-        );
+        setModal({
+            type: "confirm",
+            action: "deactivate",
+            category,
+            title: "Deactivate Category",
+            description: `Are you sure you want to deactivate "${category.name}"? Employees will no longer be able to select this category.`
+        });
+    };
 
-        if (!confirmed) return;
+    // Open permanent delete confirmation
+    const handleDelete = (category) => {
+        if (!isSuperAdmin) return;
+
+        setModal({
+            type: "confirm",
+            action: "delete",
+            category,
+            title: "Permanently Delete Category",
+            description: `Are you sure you want to PERMANENTLY DELETE "${category.name}"? This action cannot be undone.`
+        });
+    };
+
+    // Execute confirmed action
+    const handleConfirm = async () => {
+        if (!modal || modal.type !== "confirm" || processing) return;
+
+        const { action, category } = modal;
 
         try {
-            setError("");
-            setSuccess("");
+            setProcessing(true);
 
-            await deactivateCategory(category.id);
+            if (action === "deactivate") {
+                await deactivateCategory(category.id);
 
-            setSuccess("Category deactivated successfully.");
+                if (editingId === category.id) {
+                    resetForm();
+                }
 
-            if (editingId === category.id) {
-                resetForm();
+                const loaded = await fetchCategories();
+
+                if (loaded) {
+                    showNotice(
+                        "Category Deactivated",
+                        "Category deactivated successfully."
+                    );
+                }
             }
 
-            await fetchCategories();
+            if (action === "delete") {
+                await deleteCategory(category.id);
+
+                const loaded = await fetchCategories();
+
+                if (loaded) {
+                    showNotice(
+                        "Category Deleted",
+                        "Category permanently deleted successfully."
+                    );
+                }
+            }
 
         } catch (err) {
-            console.error("Error deactivating category:", err);
+            console.error("Error processing category:", err);
 
-            setError(
-                typeof err.response?.data === "string"
-                    ? err.response.data
-                    : err.response?.data?.message ||
-                      "Unable to deactivate category."
+            showNotice(
+                "Operation Failed",
+                getErrorMessage(
+                    err,
+                    action === "delete"
+                        ? "Unable to delete category."
+                        : "Unable to deactivate category."
+                ),
+                "error"
             );
+        } finally {
+            setProcessing(false);
         }
     };
 
-    const handleDelete = async (category) => {
-        if (!isSuperAdmin) return;
-
-        const confirmed = window.confirm(
-            `PERMANENTLY DELETE "${category.name}"?\n\nThis action cannot be undone.`
-        );
-
-        if (!confirmed) return;
-
-        try {
-            setError("");
-            setSuccess("");
-
-            await deleteCategory(category.id);
-
-            setSuccess("Category permanently deleted.");
-            await fetchCategories();
-
-        } catch (err) {
-            console.error("Error deleting category:", err);
-
-            setError(
-                typeof err.response?.data === "string"
-                    ? err.response.data
-                    : err.response?.data?.message ||
-                      "Unable to delete category."
-            );
-        }
+    const closeModal = () => {
+        if (processing) return;
+        setModal(null);
     };
 
     const inputClass = `w-full rounded-lg border border-slate-200
         bg-white px-4 py-2.5 text-sm text-slate-800
         outline-none transition
         focus:border-violet-500 focus:ring-2 focus:ring-violet-100`;
+
+    if (!isFinanceOfficer && !isSuperAdmin) {
+        return <Navigate to="/" replace />;
+    }
 
     return (
         <div className="max-w-6xl mx-auto space-y-6">
@@ -219,23 +276,6 @@ function FinanceCategories() {
                 </div>
             </div>
 
-            {/* Notifications */}
-            {error && (
-                <div className="flex items-start gap-3 bg-red-50
-                    border border-red-100 text-red-700 p-4 rounded-xl">
-                    <span>⚠️</span>
-                    <p className="text-sm">{error}</p>
-                </div>
-            )}
-
-            {success && (
-                <div className="flex items-start gap-3 bg-green-50
-                    border border-green-100 text-green-700 p-4 rounded-xl">
-                    <span>✓</span>
-                    <p className="text-sm">{success}</p>
-                </div>
-            )}
-
             {/* Finance Officer: Create / Edit Form */}
             {isFinanceOfficer && (
                 <div className="bg-white rounded-2xl border border-slate-200
@@ -252,6 +292,7 @@ function FinanceCategories() {
                             <h2 className="text-lg font-bold text-slate-800">
                                 {editingId ? "Edit Category" : "Create Category"}
                             </h2>
+
                             <p className="text-xs text-slate-500 mt-0.5">
                                 Define the expense category and its reimbursement limit.
                             </p>
@@ -291,7 +332,7 @@ function FinanceCategories() {
                                     onChange={handleChange}
                                     required
                                     min="0"
-                                    step="0.01"
+                                    step="1"
                                     className={inputClass}
                                     placeholder="0.00"
                                 />
@@ -329,6 +370,7 @@ function FinanceCategories() {
                                 <p className="text-sm font-semibold text-slate-800">
                                     Receipt required
                                 </p>
+
                                 <p className="text-xs text-slate-500 mt-0.5">
                                     Employees must attach a receipt for this category.
                                 </p>
@@ -338,10 +380,11 @@ function FinanceCategories() {
                         <div className="flex flex-wrap gap-3 pt-2">
                             <button
                                 type="submit"
+                                disabled={processing}
                                 className="px-5 py-2.5 rounded-lg
                                     bg-violet-700 text-white text-sm
                                     font-semibold hover:bg-violet-800
-                                    shadow-sm transition"
+                                    shadow-sm transition disabled:opacity-50"
                             >
                                 {editingId ? "Update Category" : "Create Category"}
                             </button>
@@ -350,6 +393,7 @@ function FinanceCategories() {
                                 <button
                                     type="button"
                                     onClick={resetForm}
+                                    disabled={processing}
                                     className="px-5 py-2.5 rounded-lg
                                         border border-slate-200 text-slate-600
                                         text-sm font-semibold hover:bg-slate-50
@@ -369,10 +413,12 @@ function FinanceCategories() {
 
                 <div className="p-6 border-b border-slate-100
                     flex flex-wrap justify-between items-center gap-3">
+
                     <div>
                         <h2 className="text-lg font-bold text-slate-800">
                             Active Categories
                         </h2>
+
                         <p className="text-xs text-slate-500 mt-1">
                             {categories.length} active categor{categories.length === 1 ? "y" : "ies"}
                         </p>
@@ -399,9 +445,11 @@ function FinanceCategories() {
                 ) : categories.length === 0 ? (
                     <div className="p-10 text-center">
                         <div className="text-4xl mb-3">📂</div>
+
                         <p className="font-semibold text-slate-700">
                             No active categories
                         </p>
+
                         <p className="text-sm text-slate-500 mt-1">
                             There are currently no active expense categories.
                         </p>
@@ -415,15 +463,19 @@ function FinanceCategories() {
                                     <th className="px-5 py-4 font-semibold">
                                         Category
                                     </th>
+
                                     <th className="px-5 py-4 font-semibold">
                                         Description
                                     </th>
+
                                     <th className="px-5 py-4 font-semibold">
                                         Maximum Per Unit
                                     </th>
+
                                     <th className="px-5 py-4 font-semibold">
                                         Receipt Required
                                     </th>
+
                                     <th className="px-5 py-4 font-semibold">
                                         Actions
                                     </th>
@@ -463,7 +515,9 @@ function FinanceCategories() {
                                                     ? "bg-violet-100 text-violet-800"
                                                     : "bg-slate-100 text-slate-600"
                                                 }`}>
-                                                {category.receiptRequired ? "Required" : "Not required"}
+                                                {category.receiptRequired
+                                                    ? "Required"
+                                                    : "Not required"}
                                             </span>
                                         </td>
 
@@ -515,6 +569,68 @@ function FinanceCategories() {
                     </div>
                 )}
             </div>
+
+            {/* Confirmation Modal */}
+            <Modal
+                isOpen={modal?.type === "confirm"}
+                onClose={closeModal}
+                title={modal?.title}
+                type="confirm"
+                onConfirm={handleConfirm}
+                confirmText={
+                    modal?.action === "delete"
+                        ? "Delete Permanently"
+                        : "Deactivate"
+                }
+                loading={processing}
+            >
+                <p className="text-sm text-slate-600 leading-relaxed">
+                    {modal?.description}
+                </p>
+
+                <p className="text-xs text-slate-400 mt-3">
+                    Please confirm that you want to proceed.
+                </p>
+            </Modal>
+
+            {/* Success / Error Notification */}
+            <Modal
+                isOpen={modal?.type === "notice"}
+                onClose={closeModal}
+                title={modal?.title}
+                type="notice"
+                status={modal?.status}
+                showCancel={false}
+            >
+                <div className="text-center py-2">
+                    <div className={`w-14 h-14 rounded-full
+                        mx-auto mb-4 flex items-center justify-center
+                        text-2xl font-bold
+                        ${modal?.status === "success"
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-red-100 text-red-700"
+                        }`}>
+                        {modal?.status === "success" ? "✓" : "!"}
+                    </div>
+
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                        {modal?.description}
+                    </p>
+                </div>
+
+                <div className="flex justify-end mt-5">
+                    <button
+                        type="button"
+                        onClick={closeModal}
+                        className="px-6 py-2.5 rounded-lg
+                            bg-violet-700 text-white text-sm
+                            font-semibold hover:bg-violet-800"
+                    >
+                        Okay
+                    </button>
+                </div>
+            </Modal>
+
         </div>
     );
 }

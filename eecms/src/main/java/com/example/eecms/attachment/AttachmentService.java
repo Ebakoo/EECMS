@@ -121,9 +121,7 @@ public class AttachmentService {
         Claim claim = claimRepository.findById(claimId)
                 .orElseThrow(() -> new RuntimeException("Claim not found"));
 
-        if (!claim.getEmployee().getUsername().equals(username)) {
-            throw new RuntimeException("You cannot view this claim");
-        }
+        validateClaimViewAccess(claim, username);
 
         expenseRepository.findByIdAndClaimId(expenseId, claimId)
                 .orElseThrow(() -> new RuntimeException("Expense not found"));
@@ -154,12 +152,16 @@ public class AttachmentService {
 
     private void validateClaimViewAccess(Claim claim, String username) {
 
-        if (claim.getEmployee().getUsername().equals(username)) {
+        if (claim.getEmployee().getUsername().equalsIgnoreCase(username)) {
             return;
         }
 
         User viewer = userRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (viewer.getRole() == Role.SUPERADMIN) {
+            return;
+        }
 
         boolean managerAccess =
                 viewer.getRole() == Role.MANAGER &&

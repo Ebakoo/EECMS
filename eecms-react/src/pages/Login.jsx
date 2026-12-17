@@ -34,11 +34,7 @@ function Login() {
 
             if (err.response) {
                 setError(
-                    `Server error: ${err.response.status} - ${
-                        typeof err.response.data === "string"
-                            ? err.response.data
-                            : JSON.stringify(err.response.data)
-                    }`
+                    `Username or password is incorrect. Please try again.`
                 );
             } else if (err.request) {
                 setError("Could not reach the server. Please check your connection.");

@@ -1,5 +1,6 @@
 package com.example.eecms.claim;
 
+import com.example.eecms.approval.ApprovalHistory;
 import com.example.eecms.expense.Expense;
 import com.example.eecms.user.User;
 import jakarta.persistence.*;
@@ -50,14 +51,21 @@ public class Claim {
     )
     private List<Expense> expenses = new ArrayList<>();
 
+    @OneToMany(
+            mappedBy = "claim",
+            cascade = CascadeType.REMOVE,
+            orphanRemoval = true
+    )
+    private List<ApprovalHistory> approvalHistories = new ArrayList<>();
+
     public Claim() {
     }
 
-    public long getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(long id) {
+    public void setId(Long id) {
         this.id = id;
     }
 
@@ -147,6 +155,14 @@ public class Claim {
 
     public void setExpenses(List<Expense> expenses) {
         this.expenses = expenses;
+    }
+
+    public List<ApprovalHistory> getApprovalHistories() {
+        return approvalHistories;
+    }
+
+    public void setApprovalHistories(List<ApprovalHistory> approvalHistories) {
+        this.approvalHistories = approvalHistories;
     }
 
     @PrePersist

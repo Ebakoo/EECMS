@@ -28,3 +28,8 @@ export const rejectClaim = async (claimId, comment) => {
 
     return response.data;
 };
+
+export const deleteClaim = async (claimId) => {
+    const response = await api.delete(`/claims/${claimId}`);
+    return response.data;
+};

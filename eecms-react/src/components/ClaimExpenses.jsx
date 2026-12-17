@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+
 import {
     getExpensesByClaim,
     addExpense,
@@ -8,6 +9,7 @@ import {
 } from "../api/expenseApi";
 import { getActiveCategories } from "../api/categoryApi";
 import ExpenseAttachment from "./ExpenseAttachement";
+import Modal from "./Modal";
 
 const emptyForm = {
     categoryId: "",
@@ -24,12 +26,21 @@ function ClaimExpenses({ claimId, editable }) {
     const [editingId, setEditingId] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState("");
+
+    const [modal, setModal] = useState(null);
+    const [processing, setProcessing] = useState(false);
+
+    const showNotice = (title, description, status = "success") => {
+        setModal({
+            type: "notice",
+            title,
+            description,
+            status
+        });
+    };
 
     const fetchData = async () => {
         try {
-            setError("");
-
             const [expenseData, categoryData] = await Promise.all([
                 getExpensesByClaim(claimId),
                 getActiveCategories()
@@ -37,17 +48,32 @@ function ClaimExpenses({ claimId, editable }) {
 
             setExpenses(expenseData);
             setCategories(categoryData);
+
+            return true;
         } catch (err) {
             console.error("Error loading expenses:", err);
-            setError("Unable to load expenses or categories.");
+
+            showNotice(
+                "Loading Failed",
+                "Unable to load expenses or categories. Please try again.",
+                "error"
+            );
+
+            return false;
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
+        setLoading(true);
         fetchData();
     }, [claimId]);
+
+    const closeModal = () => {
+        if (processing) return;
+        setModal(null);
+    };
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -65,10 +91,10 @@ function ClaimExpenses({ claimId, editable }) {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setError("");
 
         try {
             setSaving(true);
+            setProcessing(true);
 
             const expenseData = {
                 ...formData,
@@ -83,19 +109,34 @@ function ClaimExpenses({ claimId, editable }) {
                 await addExpense(claimId, expenseData);
             }
 
+            const wasEditing = Boolean(editingId);
+
             resetForm();
-            await fetchData();
+
+            const loaded = await fetchData();
+
+            if (loaded) {
+                showNotice(
+                    "Success",
+                    wasEditing
+                        ? "Expense updated successfully."
+                        : "Expense added successfully."
+                );
+            }
         } catch (err) {
             console.error("Error saving expense:", err);
 
-            setError(
+            showNotice(
+                "Operation Failed",
                 err.response?.data?.message ||
                 (typeof err.response?.data === "string"
                     ? err.response.data
-                    : "Unable to save expense.")
+                    : "Unable to save expense. Please try again."),
+                "error"
             );
         } finally {
             setSaving(false);
+            setProcessing(false);
         }
     };
 
@@ -109,24 +150,46 @@ function ClaimExpenses({ claimId, editable }) {
             quantity: String(expense.quantity),
             unitPrice: String(expense.unitPrice)
         });
-
-        setError("");
     };
 
-    const handleDelete = async (expenseId) => {
-        const confirmed = window.confirm(
-            "Are you sure you want to delete this expense?"
-        );
+    const handleDelete = (expense) => {
+        setModal({
+            type: "confirm",
+            title: "Delete Expense",
+            description: `Are you sure you want to delete the expense "${expense.description}"? This action cannot be undone.`,
+            expenseId: expense.id
+        });
+    };
 
-        if (!confirmed) return;
+    const handleConfirmDelete = async () => {
+        if (!modal?.expenseId) return;
 
         try {
-            setError("");
-            await deleteExpense(claimId, expenseId);
-            await fetchData();
+            setProcessing(true);
+
+            await deleteExpense(claimId, modal.expenseId);
+
+            setModal(null);
+
+            const loaded = await fetchData();
+
+            if (loaded) {
+                showNotice(
+                    "Expense Deleted",
+                    "The expense has been deleted successfully."
+                );
+            }
         } catch (err) {
             console.error("Error deleting expense:", err);
-            setError("Unable to delete this expense.");
+
+            showNotice(
+                "Delete Failed",
+                err.response?.data?.message ||
+                "Unable to delete this expense. Please try again.",
+                "error"
+            );
+        } finally {
+            setProcessing(false);
         }
     };
 
@@ -137,7 +200,12 @@ function ClaimExpenses({ claimId, editable }) {
         });
     };
 
-    const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-100";
+    const selectedCategory = categories.find(
+        category => Number(category.id) === Number(formData.categoryId)
+    );
+
+    const inputClass =
+        "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-100";
 
     if (loading) {
         return (
@@ -153,13 +221,14 @@ function ClaimExpenses({ claimId, editable }) {
     }
 
     return (
-        <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+        <div className="w-full min-w-0 space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
 
             {/* Header */}
             <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-100 text-xl">
                     💳
                 </div>
+
                 <div>
                     <h2 className="text-lg font-bold text-slate-800">
                         Expenses
@@ -170,12 +239,6 @@ function ClaimExpenses({ claimId, editable }) {
                 </div>
             </div>
 
-            {error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                    {error}
-                </div>
-            )}
-
             {/* Expense form */}
             {editable && (
                 <div className="overflow-hidden rounded-2xl border border-violet-100">
@@ -183,6 +246,7 @@ function ClaimExpenses({ claimId, editable }) {
                         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-violet-600 shadow-sm">
                             {editingId ? "✎" : "+"}
                         </div>
+
                         <div>
                             <h3 className="font-semibold text-slate-800">
                                 {editingId ? "Edit Expense" : "Add New Expense"}
@@ -200,6 +264,7 @@ function ClaimExpenses({ claimId, editable }) {
                                 <label className="mb-2 block text-sm font-semibold text-slate-700">
                                     Category *
                                 </label>
+
                                 <select
                                     name="categoryId"
                                     value={formData.categoryId}
@@ -208,6 +273,7 @@ function ClaimExpenses({ claimId, editable }) {
                                     className={inputClass}
                                 >
                                     <option value="">Select a category</option>
+
                                     {categories.map(category => (
                                         <option key={category.id} value={category.id}>
                                             {category.name}
@@ -220,6 +286,7 @@ function ClaimExpenses({ claimId, editable }) {
                                 <label className="mb-2 block text-sm font-semibold text-slate-700">
                                     Expense Date *
                                 </label>
+
                                 <input
                                     type="date"
                                     name="expenseDate"
@@ -234,6 +301,7 @@ function ClaimExpenses({ claimId, editable }) {
                                 <label className="mb-2 block text-sm font-semibold text-slate-700">
                                     Quantity *
                                 </label>
+
                                 <input
                                     type="number"
                                     name="quantity"
@@ -251,23 +319,41 @@ function ClaimExpenses({ claimId, editable }) {
                                 <label className="mb-2 block text-sm font-semibold text-slate-700">
                                     Unit Price *
                                 </label>
+
                                 <input
                                     type="number"
                                     name="unitPrice"
                                     value={formData.unitPrice}
                                     onChange={handleChange}
-                                    min="0.01"
-                                    step="0.01"
+                                    min="0"
+                                    step="1"
                                     required
                                     placeholder="e.g. 500.00"
                                     className={inputClass}
                                 />
+
+                                <div className="mt-2 flex items-center justify-between gap-2">
+                                    <span className="text-xs text-slate-400">
+                                        Maximum allowed per unit
+                                    </span>
+
+                                    {selectedCategory ? (
+                                        <span className="rounded-lg bg-violet-50 px-2.5 py-1 text-xs font-bold text-violet-700">
+                                            {formatAmount(selectedCategory.maxAmountPerUnit)}
+                                        </span>
+                                    ) : (
+                                        <span className="text-xs text-slate-400">
+                                            Select a category first
+                                        </span>
+                                    )}
+                                </div>
                             </div>
 
                             <div className="sm:col-span-2">
                                 <label className="mb-2 block text-sm font-semibold text-slate-700">
                                     Description *
                                 </label>
+
                                 <textarea
                                     name="description"
                                     value={formData.description}
@@ -321,9 +407,11 @@ function ClaimExpenses({ claimId, editable }) {
             {expenses.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-5 py-10 text-center">
                     <div className="mb-3 text-3xl">🧾</div>
+
                     <p className="font-semibold text-slate-700">
                         No expenses added yet
                     </p>
+
                     <p className="mt-1 text-sm text-slate-500">
                         {editable
                             ? "Use the form above to add an expense to this claim."
@@ -331,20 +419,23 @@ function ClaimExpenses({ claimId, editable }) {
                     </p>
                 </div>
             ) : (
-                <div className="overflow-hidden rounded-xl border border-slate-200">
+                <div className="w-full min-w-0 rounded-xl border border-slate-200">
+
                     <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-5 py-4">
                         <div>
                             <h3 className="font-semibold text-slate-800">
                                 Expense Records
                             </h3>
+
                             <p className="mt-1 text-xs text-slate-500">
                                 {expenses.length} expense(s) recorded
                             </p>
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1100px] text-left text-sm">
+                    {/* Horizontal scrolling only when necessary */}
+                    <div className="w-full min-w-0 overflow-x-auto">
+                        <table className="w-full min-w-[1000px] text-left text-sm">
                             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                                 <tr>
                                     <th className="px-4 py-4">Category</th>
@@ -355,9 +446,11 @@ function ClaimExpenses({ claimId, editable }) {
                                     <th className="px-4 py-4 text-right">Line Total</th>
                                     <th className="px-4 py-4 text-right">Allowed</th>
                                     <th className="px-4 py-4 text-right">Disallowed</th>
+
                                     {editable && (
                                         <th className="px-4 py-4">Actions</th>
                                     )}
+
                                     <th className="px-4 py-4">Receipt</th>
                                 </tr>
                             </thead>
@@ -404,6 +497,7 @@ function ClaimExpenses({ claimId, editable }) {
                                             <td className="px-4 py-4">
                                                 <div className="flex gap-2">
                                                     <button
+                                                        type="button"
                                                         onClick={() => handleEdit(expense)}
                                                         className="rounded-lg bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
                                                     >
@@ -411,7 +505,8 @@ function ClaimExpenses({ claimId, editable }) {
                                                     </button>
 
                                                     <button
-                                                        onClick={() => handleDelete(expense.id)}
+                                                        type="button"
+                                                        onClick={() => handleDelete(expense)}
                                                         className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100"
                                                     >
                                                         Delete
@@ -434,6 +529,60 @@ function ClaimExpenses({ claimId, editable }) {
                     </div>
                 </div>
             )}
+
+            {/* Delete Confirmation Modal */}
+            <Modal
+                isOpen={modal?.type === "confirm"}
+                onClose={closeModal}
+                title={modal?.title}
+                type="confirm"
+                onConfirm={handleConfirmDelete}
+                confirmText="Yes, Delete"
+                loading={processing}
+            >
+                <p className="text-sm text-slate-600 leading-relaxed">
+                    {modal?.description}
+                </p>
+
+                <p className="text-xs text-slate-400 mt-3">
+                    This action cannot be undone.
+                </p>
+            </Modal>
+
+            {/* Success / Error Notification Modal */}
+            <Modal
+                isOpen={modal?.type === "notice"}
+                onClose={closeModal}
+                title={modal?.title}
+                type="notice"
+                status={modal?.status}
+                showCancel={false}
+            >
+                <div className="text-center py-2">
+                    <div className={`w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center text-2xl font-bold ${
+                        modal?.status === "success"
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-red-100 text-red-700"
+                    }`}>
+                        {modal?.status === "success" ? "✓" : "!"}
+                    </div>
+
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                        {modal?.description}
+                    </p>
+                </div>
+
+                <div className="flex justify-end mt-5">
+                    <button
+                        type="button"
+                        onClick={closeModal}
+                        className="px-6 py-2.5 rounded-lg bg-violet-700 text-white text-sm font-semibold hover:bg-violet-800"
+                    >
+                        Okay
+                    </button>
+                </div>
+            </Modal>
+
         </div>
     );
 }

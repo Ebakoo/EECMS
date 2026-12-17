@@ -15,6 +15,9 @@ public class ClaimResponse {
     private LocalDateTime createdAt;
     private LocalDateTime submittedAt;
 
+    private String employeeName;
+    private String employeeUsername;
+
     public ClaimResponse(Claim claim){
         this.id = claim.getId();
         this.claimNumber = claim.getClaimNumber();
@@ -26,6 +29,12 @@ public class ClaimResponse {
         this.status = claim.getStatus();
         this.createdAt = claim.getCreatedAt();
         this.submittedAt = claim.getSubmittedAt();
+        if (claim.getEmployee() != null) {
+            this.employeeName = claim.getEmployee().getFirstName() + " " +
+                    claim.getEmployee().getMiddleName() + " " +
+                    claim.getEmployee().getLastName();
+            this.employeeUsername = claim.getEmployee().getUsername();
+        }
     }
 
     public Long getId() {
@@ -66,5 +75,13 @@ public class ClaimResponse {
 
     public LocalDateTime getSubmittedAt() {
         return submittedAt;
+    }
+
+    public String getEmployeeName() {
+        return employeeName;
+    }
+
+    public String getEmployeeUsername() {
+        return employeeUsername;
     }
 }

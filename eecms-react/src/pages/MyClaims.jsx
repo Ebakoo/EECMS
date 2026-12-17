@@ -1,16 +1,23 @@
 
 import { useEffect, useState } from "react";
-import { getMyClaims } from "../api/claimApi";
+import { getMyClaims, deleteClaim } from "../api/claimApi";
 import { useNavigate } from "react-router-dom";
+import Modal from "../components/Modal";
 
 function MyClaims() {
+
     const [claims, setClaims] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [selectedStatus, setSelectedStatus] = useState("ALL");
+
+    const [modal, setModal] = useState(null);
+    const [processing, setProcessing] = useState(false);
+
     const navigate = useNavigate();
 
     useEffect(() => {
+
         const fetchClaims = async () => {
             try {
                 const data = await getMyClaims();
@@ -24,7 +31,75 @@ function MyClaims() {
         };
 
         fetchClaims();
+
     }, []);
+
+    // Open deletion confirmation
+    const handleDeleteClick = (claim) => {
+        setModal({
+            type: "confirm",
+            claim
+        });
+    };
+
+    // Close modal
+    const closeModal = () => {
+        if (processing) return;
+        setModal(null);
+    };
+
+    // Show notification
+    const showNotice = (title, description, status = "success") => {
+        setModal({
+            type: "notice",
+            title,
+            description,
+            status
+        });
+    };
+
+    // Confirm and delete claim
+    const handleConfirmDelete = async () => {
+
+        if (!modal?.claim) return;
+
+        const claimId = modal.claim.id;
+
+        try {
+            setProcessing(true);
+
+            await deleteClaim(claimId);
+
+            // Remove deleted claim from the table
+            setClaims(prev =>
+                prev.filter(claim => claim.id !== claimId)
+            );
+
+            setModal({
+                type: "notice",
+                title: "Claim Deleted",
+                description: `Claim ${modal.claim.claimNumber} and all its associated expenses, attachments, and approval history have been deleted successfully.`,
+                status: "success"
+            });
+
+        } catch (err) {
+            console.error("Error deleting claim:", err);
+
+            const message =
+                err.response?.data?.message ||
+                err.response?.data?.error ||
+                "Unable to delete this claim. Please try again.";
+
+            showNotice(
+                "Deletion Failed",
+                message,
+                "error"
+            );
+
+        } finally {
+            setProcessing(false);
+        }
+    };
 
     const filteredClaims = selectedStatus === "ALL"
         ? claims
@@ -62,7 +137,9 @@ function MyClaims() {
             <div className="flex min-h-64 items-center justify-center">
                 <div className="text-center">
                     <div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-4 border-violet-100 border-t-violet-600"></div>
-                    <p className="text-sm text-slate-500">Loading your claims...</p>
+                    <p className="text-sm text-slate-500">
+                        Loading your claims...
+                    </p>
                 </div>
             </div>
         );
@@ -71,15 +148,19 @@ function MyClaims() {
     return (
         <div className="space-y-7">
 
+            {/* Page Header */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
                 <div className="flex items-center gap-4">
                     <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100 text-2xl">
                         📋
                     </div>
+
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight text-slate-800">
                             My Claims
                         </h1>
+
                         <p className="mt-1 text-sm text-slate-500">
                             View and track all your expense claims.
                         </p>
@@ -92,6 +173,7 @@ function MyClaims() {
                 >
                     + Create New Claim
                 </button>
+
             </div>
 
             {error && (
@@ -100,19 +182,23 @@ function MyClaims() {
                 </div>
             )}
 
+            {/* Claims Table */}
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
                 <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+
                     <div>
                         <h2 className="font-semibold text-slate-800">
                             Claim Records
                         </h2>
+
                         <p className="mt-1 text-sm text-slate-500">
                             Showing {filteredClaims.length} of {claims.length} claims
                         </p>
                     </div>
 
                     <div className="flex items-center gap-3">
+
                         <label
                             htmlFor="statusFilter"
                             className="whitespace-nowrap text-sm font-medium text-slate-600"
@@ -128,35 +214,50 @@ function MyClaims() {
                         >
                             <option value="ALL">All Claims</option>
                             <option value="DRAFT">Draft</option>
-                            <option value="PENDING_MANAGER_APPROVAL">Pending Manager Approval</option>
-                            <option value="PENDING_FINANCE_REVIEW">Pending Finance Review</option>
+                            <option value="PENDING_MANAGER_APPROVAL">
+                                Pending Manager Approval
+                            </option>
+                            <option value="PENDING_FINANCE_REVIEW">
+                                Pending Finance Review
+                            </option>
                             <option value="RETURNED">Returned</option>
                             <option value="APPROVED">Approved</option>
                             <option value="REJECTED">Rejected</option>
                         </select>
+
                     </div>
                 </div>
 
                 {error ? null : filteredClaims.length === 0 ? (
+
                     <div className="px-6 py-16 text-center">
+
                         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-50 text-3xl">
                             📂
                         </div>
+
                         <h3 className="font-semibold text-slate-700">
                             {claims.length === 0
                                 ? "No claims yet"
                                 : "No matching claims"}
                         </h3>
+
                         <p className="mt-2 text-sm text-slate-500">
                             {claims.length === 0
                                 ? "Create your first expense claim to get started."
                                 : "Try selecting a different status filter."}
                         </p>
+
                     </div>
+
                 ) : (
+
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[850px] text-left text-sm">
+
+                        <table className="w-full min-w-[950px] text-left text-sm">
+
                             <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+
                                 <tr>
                                     <th className="px-6 py-4 font-semibold">Claim Number</th>
                                     <th className="px-6 py-4 font-semibold">Purpose</th>
@@ -165,14 +266,18 @@ function MyClaims() {
                                     <th className="px-6 py-4 font-semibold">Status</th>
                                     <th className="px-6 py-4 text-right font-semibold">Actions</th>
                                 </tr>
+
                             </thead>
 
                             <tbody className="divide-y divide-slate-100">
+
                                 {filteredClaims.map(claim => (
+
                                     <tr
                                         key={claim.id}
                                         className="transition hover:bg-violet-50/40"
                                     >
+
                                         <td className="whitespace-nowrap px-6 py-4 font-semibold text-violet-700">
                                             {claim.claimNumber}
                                         </td>
@@ -195,19 +300,41 @@ function MyClaims() {
                                             </span>
                                         </td>
 
-                                        <td className="px-6 py-4 text-right">
-                                            <button
-                                                onClick={() => navigate(`/claims/${claim.id}`)}
-                                                className="rounded-lg px-3 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
-                                            >
-                                                View Details →
-                                            </button>
+                                        <td className="whitespace-nowrap px-6 py-4 text-right">
+
+                                            <div className="flex items-center justify-end gap-2">
+
+                                                <button
+                                                    onClick={() => navigate(`/claims/${claim.id}`)}
+                                                    className="rounded-lg px-3 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
+                                                >
+                                                    View Details →
+                                                </button>
+
+                                                {claim.status === "DRAFT" && (
+                                                    <button
+                                                        onClick={() => handleDeleteClick(claim)}
+                                                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-50"
+                                                    >
+                                                        <span>🗑</span>
+                                                        Delete
+                                                    </button>
+                                                )}
+
+                                            </div>
+
                                         </td>
+
                                     </tr>
+
                                 ))}
+
                             </tbody>
+
                         </table>
+
                     </div>
+
                 )}
 
                 <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-3">
@@ -217,6 +344,84 @@ function MyClaims() {
                 </div>
 
             </div>
+
+            {/* Delete Confirmation Modal */}
+            <Modal
+                isOpen={modal?.type === "confirm"}
+                onClose={closeModal}
+                title="Delete Expense Claim?"
+                type="confirm"
+                onConfirm={handleConfirmDelete}
+                confirmText="Yes, Delete Claim"
+                cancelText="Keep Claim"
+                loading={processing}
+            >
+                <div className="space-y-4">
+
+                    <p className="text-sm leading-6 text-slate-600">
+                        Are you sure you want to delete claim{" "}
+                        <strong className="text-slate-800">
+                            {modal?.claim?.claimNumber}
+                        </strong>?
+                    </p>
+
+                    <div className="rounded-xl border border-red-200 bg-red-50 p-4">
+
+                        <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-red-700">
+                            <span>⚠️</span>
+                            Permanent deletion
+                        </div>
+
+                        <p className="text-sm leading-6 text-red-600">
+                            This action will permanently delete the claim,
+                            all its expenses, attached receipts, and approval
+                            history. This action cannot be undone.
+                        </p>
+
+                    </div>
+
+                    <p className="text-xs text-slate-500">
+                        Only draft claims can be deleted.
+                    </p>
+
+                </div>
+            </Modal>
+
+            {/* Success / Error Notification Modal */}
+            <Modal
+                isOpen={modal?.type === "notice"}
+                onClose={closeModal}
+                title={modal?.title || "Notification"}
+                type="notice"
+                status={modal?.status || "success"}
+                showCancel={false}
+            >
+                <div className="space-y-4">
+
+                    <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full text-2xl ${
+                        modal?.status === "error"
+                            ? "bg-red-100 text-red-600"
+                            : "bg-green-100 text-green-600"
+                    }`}>
+                        {modal?.status === "error" ? "!" : "✓"}
+                    </div>
+
+                    <p className="text-center text-sm leading-6 text-slate-600">
+                        {modal?.description}
+                    </p>
+
+                    <div className="flex justify-center pt-2">
+                        <button
+                            onClick={closeModal}
+                            className="rounded-lg bg-violet-700 px-8 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800"
+                        >
+                            Okay
+                        </button>
+                    </div>
+
+                </div>
+            </Modal>
+
         </div>
     );
 }

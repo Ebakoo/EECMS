@@ -71,9 +71,9 @@ function Sidebar() {
 
     return (
         <aside className="fixed left-0 top-0 z-50
-            h-screen w-64 overflow-hidden
+            h-screen w-64
             flex flex-col bg-violet-950 text-white
-            shadow-xl">
+            shadow-xl overflow-hidden">
 
             {/* Company Branding */}
             <div className="px-6 py-6 border-b border-white/10 shrink-0">
@@ -96,8 +96,11 @@ function Sidebar() {
                 </div>
             </div>
 
-            {/* Navigation */}
-            <nav className="flex-1 overflow-hidden px-4 py-5">
+            {/* Scrollable Navigation */}
+            <nav className="flex-1 min-h-0 overflow-y-auto
+                overflow-x-hidden px-4 py-5
+                scrollbar-hide">
+
                 {navigation.map((section) => {
                     if (section.links.length === 0) return null;
 
@@ -139,7 +142,7 @@ function Sidebar() {
                 })}
             </nav>
 
-            {/* User Information */}
+            {/* User Information - Always Visible */}
             <div className="px-4 py-4 border-t border-white/10 shrink-0">
                 <div className="flex items-center gap-3
                     rounded-xl bg-white/10 p-3">
@@ -167,6 +170,7 @@ function Sidebar() {
                     CBE Expense Management System
                 </p>
             </div>
+
         </aside>
     );
 }

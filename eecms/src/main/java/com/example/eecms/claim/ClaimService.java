@@ -68,6 +68,30 @@ public class ClaimService {
     }
 
 
+    @Transactional
+    public void deleteClaim(Long id, String username){
+
+        Claim claim = claimRepository.findById(id).orElseThrow(
+                ()-> new IllegalArgumentException("Claim not found"));
+
+        if (!claim.getEmployee().getUsername().equalsIgnoreCase(username)) {
+            throw new IllegalArgumentException(
+                    "You are not authorized to submit this claim");
+        }
+
+        if(claim.getStatus() != ClaimStatus.DRAFT){
+            throw new IllegalArgumentException(
+                    "Only draft claims can be deleted"
+            );
+        }
+
+        claimRepository.delete(claim);
+        }
+
+
+
+
+
 
     public List<Claim> viewMyClaims(String username){
 

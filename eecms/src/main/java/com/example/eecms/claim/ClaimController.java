@@ -41,6 +41,18 @@ public class ClaimController {
 
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteClaim(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        String username = authentication.getName();
+
+        claimService.deleteClaim(id, username);
+
+        return ResponseEntity.noContent().build();
+    }
+
     //Todo: for testing
     @GetMapping("/{claimId}")
     ResponseEntity<ClaimResponse> viewClaimById(@PathVariable Long claimId, Authentication authentication){
