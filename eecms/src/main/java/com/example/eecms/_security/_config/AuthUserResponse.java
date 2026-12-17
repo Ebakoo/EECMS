@@ -4,10 +4,11 @@ import com.example.eecms.user.Role;
 
 public class AuthUserResponse {
 
-    public AuthUserResponse(Long uid, String username, String firstName, String lastName, Role role, String department) {
+    public AuthUserResponse(Long uid, String username, String firstName, String middleName, String lastName, Role role, String department) {
         this.uid = uid;
         this.username = username;
         this.firstName = firstName;
+        this.middleName = middleName;
         this.lastName = lastName;
         this.role = role;
         this.department = department;
@@ -16,6 +17,7 @@ public class AuthUserResponse {
     private Long uid;
     private String username;
     private String firstName;
+    private String middleName;
     private String lastName;
     private Role role;
     private String department;
@@ -46,6 +48,10 @@ public class AuthUserResponse {
     public void setFirstName(String firstName) {
         this.firstName = firstName;
     }
+
+    public String getMiddleName() {return middleName;}
+
+    public void setMiddleName(String middleName) {this.middleName = middleName;}
 
     public String getLastName() {
         return lastName;

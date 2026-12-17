@@ -79,6 +79,7 @@ public class AuthController {
                 user.getId(),
                 user.getUsername(),
                 user.getFirstName(),
+                user.getMiddleName(),
                 user.getLastName(),
                 user.getRole(),
                 user.getDepartment()

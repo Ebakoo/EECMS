@@ -36,7 +36,7 @@ function Topbar() {
 
                 <div className="hidden sm:block text-right">
                     <p className="text-sm font-semibold text-slate-700">
-                        {user?.firstName} {user?.lastName || ""}
+                        {user?.firstName} {user?.middleName || ""}
                     </p>
 
                     <span className="inline-flex items-center px-2.5 py-1 mt-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
