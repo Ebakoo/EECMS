@@ -1,12 +1,9 @@
+
 import { useNavigate } from "react-router-dom";
-import "../App.css";
 import { useState } from "react";
 import { getRegistered } from "../api/authApi";
 
-
-function Register(){
-
-
+function Register() {
     const navigate = useNavigate();
 
     const [firstName, setFirstName] = useState("");
@@ -17,222 +14,220 @@ function Register(){
     const [department, setDepartment] = useState("");
 
     const [error, setError] = useState("");
-    const [loading, setLoading] = useState(false)
+    const [loading, setLoading] = useState(false);
 
-    const handleRegister = async (e) =>{
+    const handleRegister = async (e) => {
         e.preventDefault();
-
         setError("");
         setLoading(true);
-        
-        try{
-            await getRegistered(firstName, middleName,lastName,
-                                username, password, department);
-            
+
+        try {
+            await getRegistered(
+                firstName, middleName, lastName,
+                username, password, department
+            );
+
             console.log("User " + username + " registered!");
             navigate("/");
-        }
-        catch (err) {
-            console.error("Login error:", err);
+        } catch (err) {
+            console.error("Registration error:", err);
 
-    if (err.response) {
-        // Server responded with an HTTP error
-        console.log("Status:", err.response.status);
-        console.log("Response:", err.response.data);
-
-        setError(
-            `Server error: ${err.response.status} - ${
-                typeof err.response.data === "string"
-                    ? err.response.data
-                    : JSON.stringify(err.response.data)
-            }`
-        );
-    } else if (err.request) {
-        // Request was sent, but no response was received
-        console.log("No response received:", err.request);
-        setError("Could not reach the server. Check the browser console.");
-    } else {
-        // Something went wrong while preparing the request
-        console.log("Request setup error:", err.message);
-        setError(err.message);
-    }
-        }
-        finally {
-
+            if (err.response) {
+                setError(
+                    `Server error: ${err.response.status} - ${
+                        typeof err.response.data === "string"
+                            ? err.response.data
+                            : JSON.stringify(err.response.data)
+                    }`
+                );
+            } else if (err.request) {
+                setError("Could not reach the server. Please check your connection.");
+            } else {
+                setError(err.message);
+            }
+        } finally {
             setLoading(false);
-
         }
     };
 
+    const inputClass = "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:ring-4 focus:ring-violet-100";
 
-    return(
-<main className="max-w-4xl mx-auto px-4 py-10">
+    const labelClass = "mb-2 block text-sm font-semibold text-slate-700";
 
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-10">
+    return (
+        <main className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-        {/* <!-- FORM HEADER --> */}
-        <div className="mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
-                Register
-            </h1>
-
-            <p className="text-sm text-gray-500 mt-2">
-                Add your essential information.
-            </p>
-        </div>
-
-
-        {/* <!-- FORM --> */}
-        <form onSubmit={handleRegister} className="space-y-8">
-
-            {/* <input type="hidden"/> */}
-            
-
-            {/* <!-- PERSONAL INFORMATION --> */}
-            <section>
-
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-[#2da2b8] mb-5">
-                    Personal Information
-                </h2>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-
-                    {/* <!-- NAME --> */}
-                    <div className="sm:col-span-2">
-                        <label htmlFor="firstName"
-                               className="block text-sm font-medium mb-2">
-                            First Name
-                        </label>
-
-                        <input type="text"
-                               value={firstName}
-                               onChange={(e) => setFirstName(e.target.value)}
-                               id="name"
-                               placeholder="Enter First name"
-                               required
-                               className="form-input"/>
+                <div className="bg-gradient-to-r from-violet-950 via-violet-950 to-violet-800 px-6 py-8 text-white sm:px-10">
+                    <div className="flex items-center gap-4">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-2xl">
+                            👤
+                        </div>
+                        <div>
+                            <h1 className="text-2xl font-bold sm:text-3xl">
+                                Create Your Account
+                            </h1>
+                            <p className="mt-1 text-sm text-violet-100">
+                                Enter your information to register.
+                            </p>
+                        </div>
                     </div>
-                    <div className="sm:col-span-2">
-                        <label htmlFor="name"
-                               className="block text-sm font-medium mb-2">
-                            Middle Name
-                        </label>
-
-                        <input type="text"
-                               value={middleName}
-                               onChange={(e) => setMiddleName(e.target.value)}
-                               id="name"
-                               placeholder="Enter middle name"
-                               required
-                               className="form-input"/>
-                    </div>
-                    <div className="sm:col-span-2">
-                        <label htmlFor="name"
-                               className="block text-sm font-medium mb-2">
-                            Last Name
-                        </label>
-
-                        <input type="text"
-                               value={lastName}
-                               onChange={(e) => setLastName(e.target.value)}                        
-                               id="name"
-                               placeholder="Enter last name"
-                               required
-                               className="form-input"/>
-                    </div>
-
-
-                    {/* <!-- USERNAME --> */}
-                    <div className="sm:col-span-1">
-                        <label htmlFor="username"
-                               className="block text-sm font-medium mb-2">
-                            Username
-                        </label>
-
-                        <input type="text"
-                               value={username}
-                               onChange={(e) => setUsername(e.target.value)}
-                               id="username"
-                               placeholder="Enter username"
-                               required
-                               className="form-input"/>
-                    </div>
-
-                    {/* <!-- PASSWORD --> */}
-                    <div>
-                        <label htmlFor="password"
-                               className="block text-sm font-medium mb-2">
-                            Password
-                        </label>
-
-                        <input type="password"
-                               value={password}
-                               onChange={(e) => setPassword(e.target.value)}
-                               id="profession"
-                               placeholder="Enter password"
-                               className="form-input"/>
-                    </div>
-                    <div>
-                        <label
-                               className="block text-sm font-medium mb-2">
-                            Department
-                        </label>
-                        <input type="text"
-                              value={department}
-                              onChange={(e) => setDepartment(e.target.value)}
-                               id="name"
-                               placeholder="Enter Your Department"
-                               required
-                               className="form-input"/>
-                    </div>
-
-
-                    {/* <!-- Re-enter Password --> */}
-                    <div>
-                        {/* <label
-                               className="block text-sm font-medium mb-2">
-                            
-                        </label> */}
-                        {/* <input type="password"
-                               id="profession"
-                               placeholder="Re-enter your password"
-                               className="form-input"/> */}
-                    </div>
-
                 </div>
 
-            </section>
-            {error && ( <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">
+                <form onSubmit={handleRegister} className="space-y-8 p-6 sm:p-10">
+
+                    <section>
+                        <div className="mb-5">
+                            <h2 className="font-semibold text-slate-800">
+                                Personal Information
+                            </h2>
+                            <p className="mt-1 text-sm text-slate-500">
+                                Tell us a little about yourself.
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                            <div>
+                                <label htmlFor="firstName" className={labelClass}>
+                                    First Name *
+                                </label>
+                                <input
+                                    id="firstName"
+                                    type="text"
+                                    value={firstName}
+                                    onChange={e => setFirstName(e.target.value)}
+                                    placeholder="Enter first name"
+                                    required
+                                    className={inputClass}
+                                />
+                            </div>
+
+                            <div>
+                                <label htmlFor="middleName" className={labelClass}>
+                                    Middle Name *
+                                </label>
+                                <input
+                                    id="middleName"
+                                    type="text"
+                                    value={middleName}
+                                    onChange={e => setMiddleName(e.target.value)}
+                                    placeholder="Enter middle name"
+                                    required
+                                    className={inputClass}
+                                />
+                            </div>
+
+                            <div>
+                                <label htmlFor="lastName" className={labelClass}>
+                                    Last Name *
+                                </label>
+                                <input
+                                    id="lastName"
+                                    type="text"
+                                    value={lastName}
+                                    onChange={e => setLastName(e.target.value)}
+                                    placeholder="Enter last name"
+                                    required
+                                    className={inputClass}
+                                />
+                            </div>
+
+                            <div>
+                                <label htmlFor="department" className={labelClass}>
+                                    Department *
+                                </label>
+                                <input
+                                    id="department"
+                                    type="text"
+                                    value={department}
+                                    onChange={e => setDepartment(e.target.value)}
+                                    placeholder="Enter your department"
+                                    required
+                                    className={inputClass}
+                                />
+                            </div>
+                        </div>
+                    </section>
+
+                    <div className="border-t border-slate-100" />
+
+                    <section>
+                        <div className="mb-5">
+                            <h2 className="font-semibold text-slate-800">
+                                Account Information
+                            </h2>
+                            <p className="mt-1 text-sm text-slate-500">
+                                Choose your login credentials.
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                            <div>
+                                <label htmlFor="username" className={labelClass}>
+                                    Username *
+                                </label>
+                                <input
+                                    id="username"
+                                    type="text"
+                                    value={username}
+                                    onChange={e => setUsername(e.target.value)}
+                                    placeholder="Choose a username"
+                                    required
+                                    autoComplete="username"
+                                    className={inputClass}
+                                />
+                            </div>
+
+                            <div>
+                                <label htmlFor="password" className={labelClass}>
+                                    Password *
+                                </label>
+                                <input
+                                    id="password"
+                                    type="password"
+                                    value={password}
+                                    onChange={e => setPassword(e.target.value)}
+                                    placeholder="Create a password"
+                                    required
+                                    minLength={8}
+                                    autoComplete="new-password"
+                                    className={inputClass}
+                                />
+                                <p className="mt-2 text-xs text-slate-400">
+                                    Use at least 8 characters.
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+
+                    {error && (
+                        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                             {error}
                         </div>
                     )}
-            
-            <div className="border-t border-gray-100"></div>
 
+                    <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:justify-end">
+                        <button
+                            type="button"
+                            onClick={() => navigate("/")}
+                            disabled={loading}
+                            className="rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                        >
+                            Cancel
+                        </button>
 
-            {/* <!-- SUBMIT BUTTON --> */}
-            <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-2">
-
-                <a href="/"
-                   className="px-6 py-3 text-center rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 transition">
-                    Cancel
-                </a>
-
-                <button type="submit"
-                        disabled={loading}
-                        className="px-8 py-3 rounded-lg bg-[#2da2b8] text-white font-medium hover:bg-[#238da1] transition shadow-sm">
-                     {loading ? "Saving..." : "Save Person"}
-                </button>
-
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="rounded-xl bg-violet-600 px-8 py-3 text-sm font-semibold text-white shadow-md shadow-violet-200 transition hover:-translate-y-0.5 hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {loading ? "Creating Account..." : "Create Account →"}
+                        </button>
+                    </div>
+                </form>
             </div>
-        
-        </form>
-
-    </div>
-
-</main>
-
-    )
+        </main>
+    );
 }
 
 export default Register;

@@ -59,8 +59,8 @@ function SubmitClaimButton({ claimId, status, onSubmitted }) {
                 type="button"
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="px-5 py-2 bg-blue-600 text-white rounded-lg
-                           hover:bg-blue-700 disabled:opacity-50"
+                className="px-5 py-2 bg-violet-800 text-white rounded-lg
+                           hover:bg-violet-700 disabled:opacity-50"
             >
                 {submitting
                     ? "Submitting..."

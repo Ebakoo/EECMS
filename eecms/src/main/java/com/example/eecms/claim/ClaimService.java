@@ -342,6 +342,35 @@ public Claim approveClaimByManager(Long claimId, String username){
         return claimRepository.save(claim);
     }
 
+@Transactional
+    public Claim rejectedClaim(Long claimId, String username, String comment){
+
+        User user = userRepository.findByUsernameIgnoreCase(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new IllegalArgumentException("Claim not found"));
+
+        rejectCheck(user, claim);
+
+        if (comment == null || comment.isBlank()) {
+            throw new IllegalArgumentException("A return comment is required");
+        }
+
+        claim.setStatus(ClaimStatus.REJECTED);
+
+        ApprovalHistory history = new ApprovalHistory();
+        history.setClaim(claim);
+        history.setActor(user);
+        history.setAction(ApprovalAction.REJECTED);
+        history.setComment(comment.trim());
+        history.setActedAt(LocalDateTime.now());
+        approvalHistoryRepository.save(history);
+
+        return claimRepository.save(claim);
+    }
+
     private void validateClaimEditable(Claim claim) {
 
         if (claim.getStatus() != ClaimStatus.DRAFT &&
@@ -377,9 +406,39 @@ public Claim approveClaimByManager(Long claimId, String username){
 
             else {
                 throw new IllegalArgumentException(
-                        "Only Managers and Finance Officers can return claims");
+                        "Only Managers and Finance Officers have this privilege");
             }
         }
+
+    private void rejectCheck(User user, Claim claim){
+        if (user.getRole() == Role.MANAGER) {
+
+            if (claim.getStatus() != ClaimStatus.PENDING_MANAGER_APPROVAL) {
+                throw new IllegalArgumentException(
+                        "This claim is not awaiting manager approval");
+            }
+
+            if (user.getDepartment() == null ||
+                    !user.getDepartment().equalsIgnoreCase(
+                            claim.getEmployee().getDepartment())) {
+                throw new IllegalArgumentException(
+                        "You cannot reject claims from another department");
+            }
+
+        }
+        else if (user.getRole() == Role.FINANCE_OFFICER) {
+
+            if (claim.getStatus() != ClaimStatus.PENDING_FINANCE_REVIEW) {
+                throw new IllegalArgumentException(
+                        "This claim is not awaiting Finance review");
+            }
+        }
+
+        else {
+            throw new IllegalArgumentException(
+                    "Only Managers and Finance Officers have this privilege");
+        }
+    }
 
     private void validateClaimViewAccess(Claim claim, String username) {
 

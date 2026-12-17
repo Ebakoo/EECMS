@@ -16,8 +16,8 @@ public class Attachment {
     private String fileName;
     @Column(nullable = false)
     private String contentType;
-    @Lob
-    @Column(nullable = false)
+//    @Lob
+    @Column(name = "file_data", columnDefinition = "bytea", nullable = false)
     private byte[] fileData;
 
     public Attachment() {

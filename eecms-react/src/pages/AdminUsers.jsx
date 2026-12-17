@@ -1,6 +1,5 @@
 
 import { useCallback, useEffect, useState } from "react";
-
 import {
     getAllUsers,
     changeUserRole,
@@ -22,7 +21,6 @@ function AdminUsers() {
 
             const data = await getAllUsers();
             setUsers(data);
-
         } catch (err) {
             setError(
                 err.response?.data?.message ||
@@ -38,34 +36,33 @@ function AdminUsers() {
         loadUsers();
     }, [loadUsers]);
 
-    // Change user role
     const handleRoleChange = async (userId, newRole) => {
         const confirmed = window.confirm(
             `Are you sure you want to change this user's role to ${newRole}?`
         );
 
-        if (!confirmed) return;
+        if (!confirmed) {
+            await loadUsers();
+            return;
+        }
 
         try {
             setError("");
             setMessage("");
 
             await changeUserRole(userId, newRole);
-
             setMessage("User role updated successfully.");
-
             await loadUsers();
-
         } catch (err) {
             setError(
                 err.response?.data?.message ||
                 err.response?.data ||
                 "Failed to update user role."
             );
+            await loadUsers();
         }
     };
 
-    // Change user department
     const handleDepartmentChange = async (userId, currentDepartment) => {
         const newDepartment = window.prompt(
             "Enter the new department:",
@@ -84,11 +81,8 @@ function AdminUsers() {
             setMessage("");
 
             await changeUserDepartment(userId, newDepartment.trim());
-
             setMessage("User department updated successfully.");
-
             await loadUsers();
-
         } catch (err) {
             setError(
                 err.response?.data?.message ||
@@ -98,10 +92,8 @@ function AdminUsers() {
         }
     };
 
-    // Activate or deactivate account
     const handleStatusChange = async (user) => {
         const newStatus = !user.active;
-
         const action = newStatus ? "activate" : "deactivate";
 
         const confirmed = window.confirm(
@@ -123,7 +115,6 @@ function AdminUsers() {
             );
 
             await loadUsers();
-
         } catch (err) {
             setError(
                 err.response?.data?.message ||
@@ -133,7 +124,6 @@ function AdminUsers() {
         }
     };
 
-    // Search users
     const filteredUsers = users.filter((user) => {
         const fullName = [
             user.firstName,
@@ -151,205 +141,267 @@ function AdminUsers() {
         );
     });
 
+    const activeCount = users.filter(user => user.active).length;
+    const inactiveCount = users.length - activeCount;
+
+    const formatRole = (role) => role.replaceAll("_", " ");
+
+    const roleStyle = (role) => {
+        switch (role) {
+            case "SUPERADMIN":
+                return "bg-purple-50 text-purple-700";
+            case "MANAGER":
+                return "bg-indigo-50 text-indigo-700";
+            case "FINANCE_OFFICER":
+                return "bg-amber-50 text-amber-700";
+            default:
+                return "bg-blue-50 text-blue-700";
+        }
+    };
+
     if (loading) {
-        return <p className="p-6">Loading users...</p>;
+        return (
+            <div className="min-h-[350px] flex flex-col items-center justify-center gap-4">
+                <div className="w-11 h-11 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin" />
+                <p className="text-sm text-slate-500">Loading users...</p>
+            </div>
+        );
     }
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="space-y-7">
 
-            {/* Page heading */}
-            <div>
-                <h1 className="text-2xl font-bold text-gray-800">
-                    User Management
-                </h1>
+            {/* Heading */}
+            <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-800 p-7 sm:p-8 text-white shadow-lg">
+                <div className="absolute -right-10 -top-20 w-64 h-64 rounded-full border border-white/10" />
+                <div className="absolute -right-2 -top-12 w-48 h-48 rounded-full border border-white/10" />
 
-                <p className="text-gray-500 mt-1">
-                    Manage employee roles, departments, and account status.
-                </p>
-            </div>
+                <div className="relative z-10">
+                    <span className="text-xs font-semibold tracking-widest text-indigo-200 uppercase">
+                        Administration
+                    </span>
+                    <h1 className="text-3xl font-bold mt-3">
+                        User Management
+                    </h1>
+                    <p className="text-indigo-100/80 mt-2 text-sm sm:text-base">
+                        Manage employee roles, departments and account access.
+                    </p>
+                </div>
+            </section>
 
             {/* Messages */}
             {error && (
-                <div className="bg-red-100 text-red-700 p-3 rounded">
-                    {String(error)}
+                <div className="flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-sm">
+                    <span className="font-bold">!</span>
+                    <p>{String(error)}</p>
                 </div>
             )}
 
             {message && (
-                <div className="bg-green-100 text-green-700 p-3 rounded">
-                    {message}
+                <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-700 p-4 rounded-xl text-sm">
+                    <span className="font-bold">✓</span>
+                    <p>{message}</p>
                 </div>
             )}
 
-            {/* Search and refresh */}
-            <div className="flex flex-col sm:flex-row gap-3 justify-between">
-
-                <input
-                    type="text"
-                    placeholder="Search by name, username, department or role..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="border rounded-lg px-4 py-2 w-full sm:max-w-md"
-                />
-
-                <button
-                    onClick={loadUsers}
-                    className="bg-gray-700 text-white px-4 py-2 rounded-lg hover:bg-gray-800"
-                >
-                    Refresh
-                </button>
-
+            {/* Summary cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {[
+                    {
+                        title: "Total Users",
+                        value: users.length,
+                        icon: "♙",
+                        style: "bg-indigo-50 text-indigo-600"
+                    },
+                    {
+                        title: "Active Accounts",
+                        value: activeCount,
+                        icon: "✓",
+                        style: "bg-emerald-50 text-emerald-600"
+                    },
+                    {
+                        title: "Inactive Accounts",
+                        value: inactiveCount,
+                        icon: "⊗",
+                        style: "bg-red-50 text-red-600"
+                    }
+                ].map((item) => (
+                    <div
+                        key={item.title}
+                        className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm"
+                    >
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-sm text-slate-500">{item.title}</p>
+                                <p className="text-3xl font-bold text-slate-900 mt-2">
+                                    {item.value}
+                                </p>
+                            </div>
+                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold ${item.style}`}>
+                                {item.icon}
+                            </div>
+                        </div>
+                    </div>
+                ))}
             </div>
 
-            {/* User count */}
-            <p className="text-sm text-gray-600">
-                Showing {filteredUsers.length} of {users.length} users
-            </p>
+            {/* Search and refresh */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div className="flex flex-col lg:flex-row gap-4 lg:items-center lg:justify-between">
+                    <div className="relative flex-1 max-w-2xl">
+                        <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m16 16 4 4" />
+                        </svg>
+
+                        <input
+                            type="text"
+                            placeholder="Search by name, username, department or role..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-4 py-3 text-sm outline-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition"
+                        />
+                    </div>
+
+                    <button
+                        onClick={loadUsers}
+                        className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition shadow-md shadow-indigo-100"
+                    >
+                        <span>↻</span>
+                        Refresh Users
+                    </button>
+                </div>
+
+                <p className="text-xs text-slate-400 mt-4">
+                    Showing <strong className="text-slate-700">{filteredUsers.length}</strong> of {users.length} users
+                </p>
+            </section>
 
             {/* Users table */}
-            <div className="overflow-x-auto bg-white rounded-lg shadow">
+            <section className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <div className="px-6 py-5 border-b border-slate-100">
+                    <h2 className="text-lg font-bold text-slate-800">
+                        Registered Users
+                    </h2>
+                    <p className="text-sm text-slate-500 mt-1">
+                        Update roles, departments and account status.
+                    </p>
+                </div>
 
-                <table className="w-full text-sm text-left">
-
-                    <thead className="bg-gray-100 text-gray-700">
-                        <tr>
-                            <th className="p-3">Name</th>
-                            <th className="p-3">Username</th>
-                            <th className="p-3">Department</th>
-                            <th className="p-3">Role</th>
-                            <th className="p-3">Account Status</th>
-                            <th className="p-3">Actions</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        {filteredUsers.map((user) => {
-
-                            const fullName = [
-                                user.firstName,
-                                user.middleName,
-                                user.lastName
-                            ].filter(Boolean).join(" ");
-
-                            return (
-                                <tr
-                                    key={user.id}
-                                    className="border-t hover:bg-gray-50"
-                                >
-
-                                    <td className="p-3 font-medium">
-                                        {fullName}
-                                    </td>
-
-                                    <td className="p-3">
-                                        {user.username}
-                                    </td>
-
-                                    <td className="p-3">
-                                        <div className="flex items-center gap-2">
-                                            <span>
-                                                {user.department || "Not assigned"}
-                                            </span>
-
-                                            <button
-                                                onClick={() =>
-                                                    handleDepartmentChange(
-                                                        user.id,
-                                                        user.department
-                                                    )
-                                                }
-                                                className="text-blue-600 hover:underline"
-                                            >
-                                                Edit
-                                            </button>
-                                        </div>
-                                    </td>
-
-                                    <td className="p-3">
-                                        <select
-                                            value={user.role}
-                                            onChange={(e) =>
-                                                handleRoleChange(
-                                                    user.id,
-                                                    e.target.value
-                                                )
-                                            }
-                                            disabled={user.role === "SUPERADMIN"}
-                                            className="border rounded px-2 py-1 disabled:bg-gray-100"
-                                        >
-                                            <option value="EMPLOYEE">
-                                                Employee
-                                            </option>
-
-                                            <option value="MANAGER">
-                                                Manager
-                                            </option>
-
-                                            <option value="FINANCE_OFFICER">
-                                                Finance Officer
-                                            </option>
-
-                                            {user.role === "SUPERADMIN" && (
-                                                <option value="SUPERADMIN">
-                                                    Superadmin
-                                                </option>
-                                            )}
-                                        </select>
-                                    </td>
-
-                                    <td className="p-3">
-                                        <span
-                                            className={
-                                                user.active
-                                                    ? "text-green-700 font-medium"
-                                                    : "text-red-700 font-medium"
-                                            }
-                                        >
-                                            {user.active ? "Active" : "Inactive"}
-                                        </span>
-                                    </td>
-
-                                    <td className="p-3">
-                                        <button
-                                            onClick={() =>
-                                                handleStatusChange(user)
-                                            }
-                                            disabled={user.role === "SUPERADMIN"}
-                                            className={
-                                                user.active
-                                                    ? "bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700 disabled:opacity-50"
-                                                    : "bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 disabled:opacity-50"
-                                            }
-                                        >
-                                            {user.active
-                                                ? "Deactivate"
-                                                : "Activate"}
-                                        </button>
-                                    </td>
-
-                                </tr>
-                            );
-                        })}
-
-                        {filteredUsers.length === 0 && (
+                <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left whitespace-nowrap">
+                        <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
                             <tr>
-                                <td
-                                    colSpan="6"
-                                    className="text-center p-6 text-gray-500"
-                                >
-                                    No users found.
-                                </td>
+                                <th className="px-5 py-4 font-semibold">User</th>
+                                <th className="px-5 py-4 font-semibold">Username</th>
+                                <th className="px-5 py-4 font-semibold">Department</th>
+                                <th className="px-5 py-4 font-semibold">Role</th>
+                                <th className="px-5 py-4 font-semibold">Status</th>
+                                <th className="px-5 py-4 font-semibold">Account Action</th>
                             </tr>
-                        )}
+                        </thead>
 
-                    </tbody>
+                        <tbody className="divide-y divide-slate-100">
+                            {filteredUsers.map((user) => {
+                                const fullName = [
+                                    user.firstName,
+                                    user.middleName,
+                                    user.lastName
+                                ].filter(Boolean).join(" ");
 
-                </table>
+                                return (
+                                    <tr
+                                        key={user.id}
+                                        className="hover:bg-indigo-50/30 transition-colors"
+                                    >
+                                        <td className="px-5 py-4">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-blue-700 text-white flex items-center justify-center font-bold shadow-sm">
+                                                    {user.firstName?.charAt(0)?.toUpperCase() || "U"}
+                                                </div>
+                                                <span className="font-semibold text-slate-800">
+                                                    {fullName}
+                                                </span>
+                                            </div>
+                                        </td>
 
-            </div>
+                                        <td className="px-5 py-4 text-slate-500">
+                                            @{user.username}
+                                        </td>
 
+                                        <td className="px-5 py-4">
+                                            <div className="flex items-center gap-3">
+                                                <span className="text-slate-700">
+                                                    {user.department || "Not assigned"}
+                                                </span>
+                                                <button
+                                                    onClick={() => handleDepartmentChange(user.id, user.department)}
+                                                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                                                >
+                                                    Edit
+                                                </button>
+                                            </div>
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <select
+                                                value={user.role}
+                                                onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                                                disabled={user.role === "SUPERADMIN"}
+                                                className={`border-0 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-70 ${roleStyle(user.role)}`}
+                                            >
+                                                <option value="EMPLOYEE">Employee</option>
+                                                <option value="MANAGER">Manager</option>
+                                                <option value="FINANCE_OFFICER">Finance Officer</option>
+                                                {user.role === "SUPERADMIN" && (
+                                                    <option value="SUPERADMIN">Superadmin</option>
+                                                )}
+                                            </select>
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <span className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold ${
+                                                user.active
+                                                    ? "bg-emerald-50 text-emerald-700"
+                                                    : "bg-red-50 text-red-700"
+                                            }`}>
+                                                <span className={`w-1.5 h-1.5 rounded-full ${user.active ? "bg-emerald-500" : "bg-red-500"}`} />
+                                                {user.active ? "Active" : "Inactive"}
+                                            </span>
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <button
+                                                onClick={() => handleStatusChange(user)}
+                                                disabled={user.role === "SUPERADMIN"}
+                                                className={`px-3 py-2 rounded-lg text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed ${
+                                                    user.active
+                                                        ? "bg-red-50 text-red-600 hover:bg-red-600 hover:text-white"
+                                                        : "bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
+                                                }`}
+                                            >
+                                                {user.active ? "Deactivate" : "Activate"}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+
+                            {filteredUsers.length === 0 && (
+                                <tr>
+                                    <td colSpan="6" className="px-6 py-16 text-center">
+                                        <div className="text-3xl text-slate-300 mb-3">⌕</div>
+                                        <p className="font-semibold text-slate-700">No users found</p>
+                                        <p className="text-sm text-slate-400 mt-1">
+                                            Try another search term.
+                                        </p>
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         </div>
     );
 }

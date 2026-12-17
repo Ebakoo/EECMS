@@ -133,6 +133,19 @@ public class ClaimController {
 
     }
 
+    @PostMapping("/{claimId}/status/reject")
+    public ResponseEntity<ClaimResponse> rejectClaim(
+            @PathVariable Long claimId,
+            @Valid @RequestBody ClaimReturnRequest returnRequest,
+            Authentication authentication){
+
+        String username = authentication.getName();
+        Claim claim = claimService.rejectedClaim(claimId, username, returnRequest.getComment());
+
+        return ResponseEntity.ok(new ClaimResponse(claim));
+
+    }
+
     @GetMapping("/my-claims")
     public ResponseEntity<List<ClaimResponse>> viewMyClaims(
             Authentication authentication) {

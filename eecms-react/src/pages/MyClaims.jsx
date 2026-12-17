@@ -37,158 +37,184 @@ function MyClaims() {
     const getStatusStyle = (status) => {
         switch (status) {
             case "DRAFT":
-                return "bg-slate-100 text-slate-700";
+                return "bg-slate-100 text-slate-600 ring-slate-200";
 
             case "PENDING_MANAGER_APPROVAL":
             case "PENDING_FINANCE_REVIEW":
-                return "bg-amber-100 text-amber-700";
+                return "bg-amber-50 text-amber-700 ring-amber-200";
 
             case "RETURNED":
-                return "bg-red-100 text-red-700";
+                return "bg-red-50 text-red-700 ring-red-200";
 
             case "APPROVED":
-                return "bg-green-100 text-green-700";
+                return "bg-green-50 text-green-700 ring-green-200";
 
             case "REJECTED":
-                return "bg-gray-200 text-gray-700";
+                return "bg-gray-100 text-gray-700 ring-gray-200";
 
             default:
-                return "bg-blue-100 text-blue-700";
+                return "bg-blue-50 text-blue-700 ring-blue-200";
         }
     };
 
     if (loading) {
-        return <p className="text-slate-500">Loading claims...</p>;
+        return (
+            <div className="flex min-h-64 items-center justify-center">
+                <div className="text-center">
+                    <div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-4 border-violet-100 border-t-violet-600"></div>
+                    <p className="text-sm text-slate-500">Loading your claims...</p>
+                </div>
+            </div>
+        );
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-7">
 
-            <div>
-                <h1 className="text-2xl font-bold text-slate-800">
-                    My Claims
-                </h1>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-4">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100 text-2xl">
+                        📋
+                    </div>
+                    <div>
+                        <h1 className="text-2xl font-bold tracking-tight text-slate-800">
+                            My Claims
+                        </h1>
+                        <p className="mt-1 text-sm text-slate-500">
+                            View and track all your expense claims.
+                        </p>
+                    </div>
+                </div>
 
-                <p className="text-slate-500 mt-1">
-                    View and track all your expense claims.
-                </p>
+                <button
+                    onClick={() => navigate("/claims/create")}
+                    className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-violet-200 transition hover:-translate-y-0.5 hover:bg-violet-700"
+                >
+                    + Create New Claim
+                </button>
             </div>
 
             {error && (
-                <div className="bg-red-50 text-red-600 p-4 rounded-lg">
+                <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                     {error}
                 </div>
             )}
 
-            <div className="bg-white rounded-xl shadow-sm p-6">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-
+                <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div>
-                        <h2 className="text-lg font-semibold text-slate-800">
+                        <h2 className="font-semibold text-slate-800">
                             Claim Records
                         </h2>
-
-                        <p className="text-sm text-slate-500 mt-1">
-                            {filteredClaims.length} claim(s) found
+                        <p className="mt-1 text-sm text-slate-500">
+                            Showing {filteredClaims.length} of {claims.length} claims
                         </p>
                     </div>
 
-                    <div>
+                    <div className="flex items-center gap-3">
                         <label
                             htmlFor="statusFilter"
-                            className="block text-sm font-medium text-slate-600 mb-1"
+                            className="whitespace-nowrap text-sm font-medium text-slate-600"
                         >
-                            Filter by status
+                            Status:
                         </label>
 
                         <select
                             id="statusFilter"
                             value={selectedStatus}
                             onChange={(e) => setSelectedStatus(e.target.value)}
-                            className="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="min-w-44 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
                         >
                             <option value="ALL">All Claims</option>
                             <option value="DRAFT">Draft</option>
-                            <option value="PENDING_MANAGER_APPROVAL">
-                                Pending Manager Approval
-                            </option>
-                            <option value="PENDING_FINANCE_REVIEW">
-                                Pending Finance Review
-                            </option>
+                            <option value="PENDING_MANAGER_APPROVAL">Pending Manager Approval</option>
+                            <option value="PENDING_FINANCE_REVIEW">Pending Finance Review</option>
                             <option value="RETURNED">Returned</option>
                             <option value="APPROVED">Approved</option>
                             <option value="REJECTED">Rejected</option>
                         </select>
                     </div>
-
                 </div>
 
                 {error ? null : filteredClaims.length === 0 ? (
-                    <div className="text-center py-10">
-                        <p className="text-slate-500">
+                    <div className="px-6 py-16 text-center">
+                        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-50 text-3xl">
+                            📂
+                        </div>
+                        <h3 className="font-semibold text-slate-700">
                             {claims.length === 0
-                                ? "You haven't created any claims yet."
-                                : "No claims found with this status."}
+                                ? "No claims yet"
+                                : "No matching claims"}
+                        </h3>
+                        <p className="mt-2 text-sm text-slate-500">
+                            {claims.length === 0
+                                ? "Create your first expense claim to get started."
+                                : "Try selecting a different status filter."}
                         </p>
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-sm text-left">
-
-                            <thead className="bg-slate-50 text-slate-600">
+                        <table className="w-full min-w-[850px] text-left text-sm">
+                            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                                 <tr>
-                                    <th className="p-3">Claim Number</th>
-                                    <th className="p-3">Purpose</th>
-                                    <th className="p-3">Start Date</th>
-                                    <th className="p-3">End Date</th>
-                                    <th className="p-3">Status</th>
-                                    <th className="p-3">Actions</th>
+                                    <th className="px-6 py-4 font-semibold">Claim Number</th>
+                                    <th className="px-6 py-4 font-semibold">Purpose</th>
+                                    <th className="px-6 py-4 font-semibold">Start Date</th>
+                                    <th className="px-6 py-4 font-semibold">End Date</th>
+                                    <th className="px-6 py-4 font-semibold">Status</th>
+                                    <th className="px-6 py-4 text-right font-semibold">Actions</th>
                                 </tr>
                             </thead>
 
-                            <tbody>
+                            <tbody className="divide-y divide-slate-100">
                                 {filteredClaims.map(claim => (
                                     <tr
                                         key={claim.id}
-                                        className="border-t hover:bg-slate-50"
+                                        className="transition hover:bg-violet-50/40"
                                     >
-                                        <td className="p-3 font-medium text-slate-800">
+                                        <td className="whitespace-nowrap px-6 py-4 font-semibold text-violet-700">
                                             {claim.claimNumber}
                                         </td>
 
-                                        <td className="p-3 text-slate-600">
+                                        <td className="max-w-xs px-6 py-4 font-medium text-slate-700">
                                             {claim.purpose}
                                         </td>
 
-                                        <td className="p-3 text-slate-600">
+                                        <td className="whitespace-nowrap px-6 py-4 text-slate-500">
                                             {claim.startDate}
                                         </td>
 
-                                        <td className="p-3 text-slate-600">
+                                        <td className="whitespace-nowrap px-6 py-4 text-slate-500">
                                             {claim.endDate}
                                         </td>
 
-                                        <td className="p-3">
-                                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusStyle(claim.status)}`}>
+                                        <td className="px-6 py-4">
+                                            <span className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${getStatusStyle(claim.status)}`}>
                                                 {formatStatus(claim.status)}
                                             </span>
                                         </td>
-                                        <td className="p-3">
+
+                                        <td className="px-6 py-4 text-right">
                                             <button
-                                                onClick={() => navigate(`/claims/${claim.id}`)} 
-                                                className="text-blue-500 hover:text-blue-700"
+                                                onClick={() => navigate(`/claims/${claim.id}`)}
+                                                className="rounded-lg px-3 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
                                             >
-                                                View Details
+                                                View Details →
                                             </button>
                                         </td>
                                     </tr>
                                 ))}
                             </tbody>
-
                         </table>
                     </div>
                 )}
+
+                <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-3">
+                    <p className="text-xs text-slate-400">
+                        Expense Claim Management System
+                    </p>
+                </div>
 
             </div>
         </div>

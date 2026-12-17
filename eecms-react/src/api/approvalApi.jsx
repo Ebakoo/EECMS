@@ -37,6 +37,14 @@ export const returnClaim = async (claimId, comment) => {
     return response.data;
 };
 
+export const rejectClaim = async (claimId, comment) => {
+    const response = await api.post(
+        `/claims/${claimId}/status/reject`,
+        { comment }
+    );
+
+    return response.data;
+};
 
 export const getApprovalHistory = async (claimId) => {
     const response = await api.get(`/claims/${claimId}/history`);

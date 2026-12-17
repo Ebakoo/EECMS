@@ -1,7 +1,12 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getClaimById } from "../api/claimApi";
-import { managerApproveClaim, financeApproveClaim, returnClaim } from "../api/approvalApi";
+import {
+    managerApproveClaim,
+    financeApproveClaim,
+    returnClaim
+} from "../api/approvalApi";
 import { useAuth } from "../context/AuthContext";
 import ClaimExpenses from "../components/ClaimExpenses";
 import SubmitClaimButton from "../components/SubmitClaimButton";
@@ -54,8 +59,25 @@ function ClaimDetails() {
         fetchClaim();
     }, [id]);
 
-    const formatStatus = (status) => {
-        return status?.replaceAll("_", " ") || "Unknown";
+    const formatStatus = (status) =>
+        status?.replaceAll("_", " ") || "Unknown";
+
+    const getStatusStyle = (status) => {
+        switch (status) {
+            case "APPROVED":
+                return "bg-emerald-50 text-emerald-700";
+            case "RETURNED":
+                return "bg-orange-50 text-orange-700";
+            case "REJECTED":
+                return "bg-red-50 text-red-700";
+            case "PENDING_MANAGER_APPROVAL":
+            case "PENDING_FINANCE_REVIEW":
+                return "bg-amber-50 text-amber-700";
+            case "DRAFT":
+                return "bg-slate-100 text-slate-600";
+            default:
+                return "bg-slate-100 text-slate-700";
+        }
     };
 
     const handleClaimSubmitted = () => {
@@ -111,7 +133,7 @@ function ClaimDetails() {
         setActionError("");
 
         try {
-            await returnClaim(claim.id, returnComment);
+            await returnClaim(claim.id, returnComment.trim());
 
             setClaim(previousClaim => ({
                 ...previousClaim,
@@ -130,107 +152,138 @@ function ClaimDetails() {
     };
 
     if (loading) {
-        return <p className="text-slate-500">Loading claim details...</p>;
+        return (
+            <div className="min-h-[350px] flex flex-col items-center justify-center gap-4">
+                <div className="w-11 h-11 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin" />
+                <p className="text-sm text-slate-500">Loading claim details...</p>
+            </div>
+        );
     }
 
     if (error || !claim) {
         return (
-            <div className="space-y-4">
-                <p className="text-red-600">
-                    {error || "Claim not found."}
-                </p>
-
+            <div className="bg-white border border-red-100 rounded-2xl p-8 text-center">
+                <div className="w-12 h-12 mx-auto rounded-full bg-red-50 text-red-600 flex items-center justify-center text-xl mb-4">
+                    !
+                </div>
+                <p className="text-red-600">{error || "Claim not found."}</p>
                 <button
                     onClick={() => navigate(backPath)}
-                    className="text-blue-600 hover:underline"
+                    className="mt-5 px-5 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition"
                 >
-                    Back
+                    Back to Claims
                 </button>
             </div>
         );
     }
 
     return (
-        <div className="max-w-5xl mx-auto space-y-6">
+        <div className="max-w-5xl mx-auto space-y-7">
 
             {/* Page heading */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-800">
-                        {isReviewer ? "Claim Review" : "Claim Details"}
-                    </h1>
+            <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-950 via-violet-750 to-violet-500 p-7 sm:p-8 text-white shadow-lg">
+                <div className="absolute -right-12 -top-20 w-64 h-64 rounded-full border border-white/10" />
 
-                    <p className="text-slate-500 mt-1">
-                        Claim Number: {claim.claimNumber}
-                    </p>
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+                    <div>
+                        <p className="text-xs font-semibold tracking-widest text-indigo-200 uppercase">
+                            {isReviewer ? "Review Workspace" : "Claims Workspace"}
+                        </p>
+
+                        <h1 className="text-3xl font-bold mt-3">
+                            {isReviewer ? "Claim Review" : "Claim Details"}
+                        </h1>
+
+                        <p className="text-indigo-100/80 mt-2 text-sm">
+                            Claim Number: {claim.claimNumber}
+                        </p>
+                    </div>
+
+                    <button
+                        onClick={() => navigate(backPath)}
+                        className="self-start sm:self-auto px-5 py-2.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition"
+                    >
+                        ← Back to Claims
+                    </button>
                 </div>
+            </section>
 
-                <button
-                    onClick={() => navigate(backPath)}
-                    className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50"
-                >
-                    Back
-                </button>
-            </div>
+            {/* General information */}
+            <section className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <div className="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 className="text-lg font-bold text-slate-800">
+                            General Information
+                        </h2>
+                        <p className="text-sm text-slate-500 mt-1">
+                            Basic details of this expense claim.
+                        </p>
+                    </div>
 
-            {/* Claim information */}
-            <div className="bg-white rounded-xl shadow-sm p-6">
-
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-                    <h2 className="text-lg font-semibold text-slate-800">
-                        General Information
-                    </h2>
-
-                    <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium w-fit">
+                    <span className={`inline-flex items-center gap-2 px-3 py-2 rounded-full text-xs font-semibold w-fit ${getStatusStyle(claim.status)}`}>
+                        <span className="w-1.5 h-1.5 rounded-full bg-current" />
                         {formatStatus(claim.status)}
                     </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-
+                <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-7">
                     <div>
-                        <p className="text-sm text-slate-500">Purpose</p>
-                        <p className="font-medium text-slate-800 mt-1">
+                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                            Purpose
+                        </p>
+                        <p className="font-semibold text-slate-800 mt-2">
                             {claim.purpose}
                         </p>
                     </div>
 
                     <div>
-                        <p className="text-sm text-slate-500">Destination</p>
-                        <p className="font-medium text-slate-800 mt-1">
+                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                            Destination
+                        </p>
+                        <p className="font-semibold text-slate-800 mt-2">
                             {claim.destination}
                         </p>
                     </div>
 
                     <div>
-                        <p className="text-sm text-slate-500">Start Date</p>
-                        <p className="font-medium text-slate-800 mt-1">
+                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                            Start Date
+                        </p>
+                        <p className="font-medium text-slate-800 mt-2">
                             {claim.startDate}
                         </p>
                     </div>
 
                     <div>
-                        <p className="text-sm text-slate-500">End Date</p>
-                        <p className="font-medium text-slate-800 mt-1">
+                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                            End Date
+                        </p>
+                        <p className="font-medium text-slate-800 mt-2">
                             {claim.endDate}
                         </p>
                     </div>
 
-                    <div className="sm:col-span-2">
-                        <p className="text-sm text-slate-500">Description</p>
-                        <p className="font-medium text-slate-800 mt-1 whitespace-pre-wrap">
+                    <div className="sm:col-span-2 pt-5 border-t border-slate-100">
+                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                            Description
+                        </p>
+                        <p className="text-slate-700 mt-2 leading-relaxed whitespace-pre-wrap">
                             {claim.description || "No description provided."}
                         </p>
                     </div>
-
                 </div>
-            </div>
+            </section>
 
-            {/* Expenses and receipts */}
-            <div>
-                <h2 className="text-lg font-semibold text-slate-800 mb-3">
-                    Expenses and Receipts
-                </h2>
+            {/* Expenses */}
+            <section>
+                <div className="mb-4">
+                    <h2 className="text-lg font-bold text-slate-800">
+                        Expenses and Receipts
+                    </h2>
+                    <p className="text-sm text-slate-500 mt-1">
+                        Review the expense items and their supporting documents.
+                    </p>
+                </div>
 
                 <ClaimExpenses
                     claimId={claim.id}
@@ -242,58 +295,65 @@ function ClaimDetails() {
                         )
                     }
                 />
-            </div>
+            </section>
 
             {/* Reviewer actions */}
             {isReviewer && canReview && (
-                <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
-                    <h2 className="text-lg font-semibold text-slate-800">
-                        Review Decision
-                    </h2>
-
-                    <p className="text-sm text-slate-600">
-                        Review the claim information, expenses, and receipts
-                        before making your decision.
-                    </p>
-
-                    {actionError && (
-                        <p className="text-sm text-red-600">
-                            {actionError}
+                <section className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    <div className="px-6 py-5 border-b border-slate-100">
+                        <h2 className="text-lg font-bold text-slate-800">
+                            Review Decision
+                        </h2>
+                        <p className="text-sm text-slate-500 mt-1">
+                            Approve this claim or return it to the employee for correction.
                         </p>
-                    )}
-
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-2">
-                            Return Comment
-                        </label>
-
-                        <textarea
-                            value={returnComment}
-                            onChange={(e) => setReturnComment(e.target.value)}
-                            rows={3}
-                            placeholder="Explain why this claim needs correction..."
-                            className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
                     </div>
 
-                    <div className="flex flex-col sm:flex-row gap-3">
-                        <button
-                            onClick={handleApprove}
-                            disabled={actionLoading}
-                            className="px-5 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
-                        >
-                            {actionLoading ? "Processing..." : "Approve Claim"}
-                        </button>
+                    <div className="p-6 space-y-5">
+                        {actionError && (
+                            <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm">
+                                {actionError}
+                            </div>
+                        )}
 
-                        <button
-                            onClick={handleReturn}
-                            disabled={actionLoading}
-                            className="px-5 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:opacity-50"
-                        >
-                            {actionLoading ? "Processing..." : "Return to Employee"}
-                        </button>
+                        <div>
+                            <label className="block text-sm font-semibold text-slate-700 mb-2">
+                                Return Comment
+                            </label>
+
+                            <textarea
+                                value={returnComment}
+                                onChange={(e) => setReturnComment(e.target.value)}
+                                rows={4}
+                                maxLength={2000}
+                                placeholder="Explain what needs to be corrected..."
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 outline-none resize-y focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition"
+                            />
+
+                            <p className="text-xs text-slate-400 text-right mt-1">
+                                {returnComment.length}/2000 characters
+                            </p>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                            <button
+                                onClick={handleApprove}
+                                disabled={actionLoading}
+                                className="flex-1 flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 disabled:opacity-50 transition shadow-md shadow-emerald-100"
+                            >
+                                ✓ {actionLoading ? "Processing..." : "Approve Claim"}
+                            </button>
+
+                            <button
+                                onClick={handleReturn}
+                                disabled={actionLoading}
+                                className="flex-1 flex items-center justify-center gap-2 px-5 py-3 bg-orange-50 text-orange-700 border border-orange-200 rounded-xl font-semibold hover:bg-orange-600 hover:text-white disabled:opacity-50 transition"
+                            >
+                                ↩ {actionLoading ? "Processing..." : "Return to Employee"}
+                            </button>
+                        </div>
                     </div>
-                </div>
+                </section>
             )}
 
             {/* Employee submission */}
@@ -305,12 +365,18 @@ function ClaimDetails() {
                 />
             )}
 
-            {/* Claim is no longer awaiting this reviewer's decision */}
+            {/* No longer awaiting review */}
             {isReviewer && !canReview && (
-                <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
-                    <p className="text-sm text-slate-600">
-                        This claim is not currently awaiting your review.
-                    </p>
+                <div className="flex items-start gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-5">
+                    <span className="text-slate-500 text-xl">ⓘ</span>
+                    <div>
+                        <p className="font-semibold text-slate-700">
+                            No action required
+                        </p>
+                        <p className="text-sm text-slate-500 mt-1">
+                            This claim is not currently awaiting your review.
+                        </p>
+                    </div>
                 </div>
             )}
 

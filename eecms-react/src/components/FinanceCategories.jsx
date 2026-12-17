@@ -21,35 +21,28 @@ function FinanceCategories() {
     const { user } = useAuth();
 
     const [categories, setCategories] = useState([]);
-    const [form, setForm] = useState(emptyForm);
-
-    const [editingId, setEditingId] = useState(null);
-
     const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
+
+    const [form, setForm] = useState(emptyForm);
+    const [editingId, setEditingId] = useState(null);
 
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
 
+    const isFinanceOfficer = user?.role === "FINANCE_OFFICER";
     const isSuperAdmin = user?.role === "SUPERADMIN";
 
-    // Only Finance Officer and Superadmin can manage categories
-    if (
-        user?.role !== "FINANCE_OFFICER" &&
-        user?.role !== "SUPERADMIN"
-    ) {
+    if (!isFinanceOfficer && !isSuperAdmin) {
         return <Navigate to="/" replace />;
     }
 
     const fetchCategories = async () => {
         try {
             setError("");
-
             const data = await getActiveCategories();
             setCategories(data);
         } catch (err) {
             console.error("Error loading categories:", err);
-
             setError(
                 err.response?.data?.message ||
                 "Unable to load categories."
@@ -66,8 +59,8 @@ function FinanceCategories() {
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
 
-        setForm(previous => ({
-            ...previous,
+        setForm(prev => ({
+            ...prev,
             [name]: type === "checkbox" ? checked : value
         }));
     };
@@ -80,18 +73,18 @@ function FinanceCategories() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        setError("");
-        setSuccess("");
+        if (!isFinanceOfficer) return;
 
         try {
-            setSaving(true);
+            setError("");
+            setSuccess("");
 
             const categoryData = {
                 ...form,
                 maxAmountPerUnit: Number(form.maxAmountPerUnit)
             };
 
-            if (editingId !== null) {
+            if (editingId) {
                 await updateCategory(editingId, categoryData);
                 setSuccess("Category updated successfully.");
             } else {
@@ -111,23 +104,23 @@ function FinanceCategories() {
                     : err.response?.data?.message ||
                       "Unable to save category."
             );
-        } finally {
-            setSaving(false);
         }
     };
 
     const handleEdit = (category) => {
-        setError("");
-        setSuccess("");
+        if (!isFinanceOfficer) return;
 
         setEditingId(category.id);
 
         setForm({
-            name: category.name,
+            name: category.name || "",
             description: category.description || "",
-            maxAmountPerUnit: category.maxAmountPerUnit,
-            receiptRequired: category.receiptRequired
+            maxAmountPerUnit: category.maxAmountPerUnit ?? "",
+            receiptRequired: category.receiptRequired ?? false
         });
+
+        setError("");
+        setSuccess("");
 
         window.scrollTo({
             top: 0,
@@ -136,8 +129,10 @@ function FinanceCategories() {
     };
 
     const handleDeactivate = async (category) => {
+        if (!isFinanceOfficer) return;
+
         const confirmed = window.confirm(
-            `Are you sure you want to deactivate "${category.name}"?`
+            `Deactivate "${category.name}"?`
         );
 
         if (!confirmed) return;
@@ -148,11 +143,12 @@ function FinanceCategories() {
 
             await deactivateCategory(category.id);
 
+            setSuccess("Category deactivated successfully.");
+
             if (editingId === category.id) {
                 resetForm();
             }
 
-            setSuccess("Category deactivated successfully.");
             await fetchCategories();
 
         } catch (err) {
@@ -168,6 +164,8 @@ function FinanceCategories() {
     };
 
     const handleDelete = async (category) => {
+        if (!isSuperAdmin) return;
+
         const confirmed = window.confirm(
             `PERMANENTLY DELETE "${category.name}"?\n\nThis action cannot be undone.`
         );
@@ -179,10 +177,6 @@ function FinanceCategories() {
             setSuccess("");
 
             await deleteCategory(category.id);
-
-            if (editingId === category.id) {
-                resetForm();
-            }
 
             setSuccess("Category permanently deleted.");
             await fetchCategories();
@@ -199,82 +193,114 @@ function FinanceCategories() {
         }
     };
 
+    const inputClass = `w-full rounded-lg border border-slate-200
+        bg-white px-4 py-2.5 text-sm text-slate-800
+        outline-none transition
+        focus:border-violet-500 focus:ring-2 focus:ring-violet-100`;
+
     return (
         <div className="max-w-6xl mx-auto space-y-6">
 
-            <div>
-                <h1 className="text-2xl font-bold text-slate-800">
-                    Expense Categories
-                </h1>
+            {/* Page Heading */}
+            <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-violet-100
+                    flex items-center justify-center text-2xl">
+                    📂
+                </div>
 
-                <p className="text-sm text-slate-500 mt-1">
-                    Create and manage the categories employees use
-                    when recording expenses.
-                </p>
+                <div>
+                    <h1 className="text-2xl font-bold text-slate-800">
+                        Expense Categories
+                    </h1>
+
+                    <p className="text-sm text-slate-500 mt-1">
+                        Manage the categories employees use when recording expenses.
+                    </p>
+                </div>
             </div>
 
-            {/* Messages */}
+            {/* Notifications */}
             {error && (
-                <div className="bg-red-50 text-red-700 p-4 rounded-lg">
-                    {error}
+                <div className="flex items-start gap-3 bg-red-50
+                    border border-red-100 text-red-700 p-4 rounded-xl">
+                    <span>⚠️</span>
+                    <p className="text-sm">{error}</p>
                 </div>
             )}
 
             {success && (
-                <div className="bg-green-50 text-green-700 p-4 rounded-lg">
-                    {success}
+                <div className="flex items-start gap-3 bg-green-50
+                    border border-green-100 text-green-700 p-4 rounded-xl">
+                    <span>✓</span>
+                    <p className="text-sm">{success}</p>
                 </div>
             )}
 
-            {/* Create / Edit Form */}
-            <div className="bg-white rounded-xl shadow-sm p-6 space-y-5">
+            {/* Finance Officer: Create / Edit Form */}
+            {isFinanceOfficer && (
+                <div className="bg-white rounded-2xl border border-slate-200
+                    shadow-sm overflow-hidden">
 
-                <h2 className="text-lg font-semibold text-slate-800">
-                    {editingId !== null
-                        ? "Update Category"
-                        : "Create New Category"}
-                </h2>
-
-                <form onSubmit={handleSubmit} className="space-y-4">
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">
-                                Category Name
-                            </label>
-
-                            <input
-                                type="text"
-                                name="name"
-                                value={form.name}
-                                onChange={handleChange}
-                                required
-                                placeholder="e.g. Transport"
-                                className="w-full border border-slate-300 rounded-lg px-3 py-2"
-                            />
+                    <div className="px-6 py-5 border-b border-slate-100
+                        flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-lg bg-violet-100
+                            text-violet-700 flex items-center justify-center">
+                            {editingId ? "✏️" : "+"}
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">
-                                Maximum Amount Per Unit
-                            </label>
+                            <h2 className="text-lg font-bold text-slate-800">
+                                {editingId ? "Edit Category" : "Create Category"}
+                            </h2>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                                Define the expense category and its reimbursement limit.
+                            </p>
+                        </div>
+                    </div>
 
-                            <input
-                                type="number"
-                                name="maxAmountPerUnit"
-                                value={form.maxAmountPerUnit}
-                                onChange={handleChange}
-                                min="0.01"
-                                step="0.01"
-                                required
-                                placeholder="e.g. 500.00"
-                                className="w-full border border-slate-300 rounded-lg px-3 py-2"
-                            />
+                    <form onSubmit={handleSubmit} className="p-6 space-y-5">
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <label className="block text-sm font-semibold
+                                    text-slate-700 mb-2">
+                                    Category Name
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="name"
+                                    value={form.name}
+                                    onChange={handleChange}
+                                    required
+                                    className={inputClass}
+                                    placeholder="e.g. Transportation"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-semibold
+                                    text-slate-700 mb-2">
+                                    Maximum Amount Per Unit
+                                </label>
+
+                                <input
+                                    type="number"
+                                    name="maxAmountPerUnit"
+                                    value={form.maxAmountPerUnit}
+                                    onChange={handleChange}
+                                    required
+                                    min="0"
+                                    step="0.01"
+                                    className={inputClass}
+                                    placeholder="0.00"
+                                />
+                            </div>
                         </div>
 
-                        <div className="sm:col-span-2">
-                            <label className="block text-sm font-medium text-slate-700 mb-1">
+                        <div>
+                            <label className="block text-sm font-semibold
+                                text-slate-700 mb-2">
                                 Description
                             </label>
 
@@ -282,112 +308,146 @@ function FinanceCategories() {
                                 name="description"
                                 value={form.description}
                                 onChange={handleChange}
-                                rows={3}
-                                placeholder="Describe this category..."
-                                className="w-full border border-slate-300 rounded-lg px-3 py-2"
+                                className={inputClass}
+                                rows="3"
+                                placeholder="Describe when this expense category should be used..."
                             />
                         </div>
 
-                        <div className="sm:col-span-2 flex items-center gap-2">
+                        <label className="flex items-center gap-3 p-4
+                            bg-violet-50 border border-violet-100 rounded-xl
+                            cursor-pointer hover:bg-violet-100/70 transition">
                             <input
                                 type="checkbox"
                                 name="receiptRequired"
                                 checked={form.receiptRequired}
                                 onChange={handleChange}
-                                id="receiptRequired"
+                                className="w-4 h-4 accent-violet-700"
                             />
 
-                            <label
-                                htmlFor="receiptRequired"
-                                className="text-sm text-slate-700"
-                            >
-                                Receipt is required for this category
-                            </label>
-                        </div>
+                            <div>
+                                <p className="text-sm font-semibold text-slate-800">
+                                    Receipt required
+                                </p>
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                    Employees must attach a receipt for this category.
+                                </p>
+                            </div>
+                        </label>
 
-                    </div>
-
-                    <div className="flex justify-end gap-3">
-
-                        {editingId !== null && (
+                        <div className="flex flex-wrap gap-3 pt-2">
                             <button
-                                type="button"
-                                onClick={resetForm}
-                                className="px-5 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50"
+                                type="submit"
+                                className="px-5 py-2.5 rounded-lg
+                                    bg-violet-700 text-white text-sm
+                                    font-semibold hover:bg-violet-800
+                                    shadow-sm transition"
                             >
-                                Cancel
+                                {editingId ? "Update Category" : "Create Category"}
                             </button>
-                        )}
 
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
-                        >
-                            {saving
-                                ? "Saving..."
-                                : editingId !== null
-                                    ? "Update Category"
-                                    : "Create Category"}
-                        </button>
+                            {editingId && (
+                                <button
+                                    type="button"
+                                    onClick={resetForm}
+                                    className="px-5 py-2.5 rounded-lg
+                                        border border-slate-200 text-slate-600
+                                        text-sm font-semibold hover:bg-slate-50
+                                        transition"
+                                >
+                                    Cancel
+                                </button>
+                            )}
+                        </div>
+                    </form>
+                </div>
+            )}
 
+            {/* Categories Table */}
+            <div className="bg-white rounded-2xl border border-slate-200
+                shadow-sm overflow-hidden">
+
+                <div className="p-6 border-b border-slate-100
+                    flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                        <h2 className="text-lg font-bold text-slate-800">
+                            Active Categories
+                        </h2>
+                        <p className="text-xs text-slate-500 mt-1">
+                            {categories.length} active categor{categories.length === 1 ? "y" : "ies"}
+                        </p>
                     </div>
-
-                </form>
-            </div>
-
-            {/* Existing Categories */}
-            <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
-
-                <div className="flex justify-between items-center">
-                    <h2 className="text-lg font-semibold text-slate-800">
-                        Active Categories
-                    </h2>
 
                     <button
                         type="button"
                         onClick={fetchCategories}
-                        className="text-sm text-blue-600 hover:underline"
+                        className="inline-flex items-center gap-2 px-4 py-2
+                            rounded-lg border border-violet-200
+                            text-violet-700 text-sm font-semibold
+                            hover:bg-violet-50 transition"
                     >
-                        Refresh
+                        ↻ Refresh
                     </button>
                 </div>
 
                 {loading ? (
-                    <p className="text-slate-500">
-                        Loading categories...
-                    </p>
+                    <div className="p-10 text-center">
+                        <p className="text-sm text-slate-500">
+                            Loading categories...
+                        </p>
+                    </div>
                 ) : categories.length === 0 ? (
-                    <p className="text-slate-500">
-                        No active categories available.
-                    </p>
+                    <div className="p-10 text-center">
+                        <div className="text-4xl mb-3">📂</div>
+                        <p className="font-semibold text-slate-700">
+                            No active categories
+                        </p>
+                        <p className="text-sm text-slate-500 mt-1">
+                            There are currently no active expense categories.
+                        </p>
+                    </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm text-left">
 
-                            <thead className="bg-slate-50 text-slate-600">
+                            <thead className="bg-violet-50/70 text-violet-900">
                                 <tr>
-                                    <th className="p-3">Category</th>
-                                    <th className="p-3">Description</th>
-                                    <th className="p-3">Maximum Per Unit</th>
-                                    <th className="p-3">Receipt Required</th>
-                                    <th className="p-3">Actions</th>
+                                    <th className="px-5 py-4 font-semibold">
+                                        Category
+                                    </th>
+                                    <th className="px-5 py-4 font-semibold">
+                                        Description
+                                    </th>
+                                    <th className="px-5 py-4 font-semibold">
+                                        Maximum Per Unit
+                                    </th>
+                                    <th className="px-5 py-4 font-semibold">
+                                        Receipt Required
+                                    </th>
+                                    <th className="px-5 py-4 font-semibold">
+                                        Actions
+                                    </th>
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y">
+                            <tbody className="divide-y divide-slate-100">
                                 {categories.map(category => (
-                                    <tr key={category.id}>
-
-                                        <td className="p-3 font-medium">
-                                            {category.name}
+                                    <tr
+                                        key={category.id}
+                                        className="hover:bg-violet-50/30 transition"
+                                    >
+                                        <td className="px-5 py-4">
+                                            <span className="font-semibold text-slate-800">
+                                                {category.name}
+                                            </span>
                                         </td>
 
-                                        <td className="p-3">
+                                        <td className="px-5 py-4 text-slate-600">
                                             {category.description || "-"}
                                         </td>
 
-                                        <td className="p-3">
+                                        <td className="px-5 py-4 font-medium
+                                            text-slate-700 tabular-nums">
                                             {Number(
                                                 category.maxAmountPerUnit || 0
                                             ).toLocaleString(undefined, {
@@ -396,36 +456,51 @@ function FinanceCategories() {
                                             })}
                                         </td>
 
-                                        <td className="p-3">
-                                            {category.receiptRequired
-                                                ? "Yes"
-                                                : "No"}
+                                        <td className="px-5 py-4">
+                                            <span className={`inline-flex px-2.5 py-1
+                                                rounded-full text-xs font-semibold
+                                                ${category.receiptRequired
+                                                    ? "bg-violet-100 text-violet-800"
+                                                    : "bg-slate-100 text-slate-600"
+                                                }`}>
+                                                {category.receiptRequired ? "Required" : "Not required"}
+                                            </span>
                                         </td>
 
-                                        <td className="p-3">
-                                            <div className="flex flex-wrap gap-2">
+                                        <td className="px-5 py-4">
+                                            <div className="flex flex-wrap gap-3">
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleEdit(category)}
-                                                    className="text-blue-600 hover:underline"
-                                                >
-                                                    Edit
-                                                </button>
+                                                {isFinanceOfficer && (
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleEdit(category)}
+                                                            className="text-violet-700
+                                                                hover:text-violet-900
+                                                                font-semibold text-xs"
+                                                        >
+                                                            Edit
+                                                        </button>
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleDeactivate(category)}
-                                                    className="text-orange-600 hover:underline"
-                                                >
-                                                    Deactivate
-                                                </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDeactivate(category)}
+                                                            className="text-orange-600
+                                                                hover:text-orange-800
+                                                                font-semibold text-xs"
+                                                        >
+                                                            Deactivate
+                                                        </button>
+                                                    </>
+                                                )}
 
                                                 {isSuperAdmin && (
                                                     <button
                                                         type="button"
                                                         onClick={() => handleDelete(category)}
-                                                        className="text-red-600 hover:underline"
+                                                        className="text-red-600
+                                                            hover:text-red-800
+                                                            font-semibold text-xs"
                                                     >
                                                         Delete
                                                     </button>
@@ -433,17 +508,13 @@ function FinanceCategories() {
 
                                             </div>
                                         </td>
-
                                     </tr>
                                 ))}
                             </tbody>
-
                         </table>
                     </div>
                 )}
-
             </div>
-
         </div>
     );
 }

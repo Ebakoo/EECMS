@@ -19,3 +19,12 @@ export const submitClaim = async (claimId) => {
     const response = await api.post(`/claims/${claimId}/submit`);
     return response.data;
 };
+
+export const rejectClaim = async (claimId, comment) => {
+    const response = await api.post(
+        `/claims/${claimId}/status/reject`,
+        { comment }
+    );
+
+    return response.data;
+};

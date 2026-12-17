@@ -1,10 +1,13 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { getAllApprovalHistory, getClaimAudit, downloadClaimAuditPdf } from "../api/approvalApi";
+import {
+    getAllApprovalHistory,
+    getClaimAudit,
+    downloadClaimAuditPdf
+} from "../api/approvalApi";
 import { useAuth } from "../context/AuthContext";
 
 function ApprovalHistoryPage() {
-
     const { user } = useAuth();
 
     const isManager = user?.role === "MANAGER";
@@ -16,7 +19,6 @@ function ApprovalHistoryPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    // Search and filter
     const [filterType, setFilterType] = useState("CLAIM_NUMBER");
     const [searchValue, setSearchValue] = useState("");
     const [appliedFilter, setAppliedFilter] = useState({
@@ -24,27 +26,22 @@ function ApprovalHistoryPage() {
         value: ""
     });
 
-    // Audit details
     const [selectedAudit, setSelectedAudit] = useState(null);
     const [auditLoading, setAuditLoading] = useState(false);
     const [auditError, setAuditError] = useState("");
+    const [pdfLoading, setPdfLoading] = useState(false);
 
     useEffect(() => {
-
         const fetchHistory = async () => {
-
             try {
                 setLoading(true);
                 setError("");
 
                 const selectedScope = isManager ? scope : undefined;
-
                 const data = await getAllApprovalHistory(selectedScope);
 
                 setHistory(data);
-
             } catch (err) {
-
                 console.error("Error loading approval history:", err);
 
                 setError(
@@ -55,18 +52,15 @@ function ApprovalHistoryPage() {
                 );
 
                 setHistory([]);
-
             } finally {
                 setLoading(false);
             }
         };
 
         fetchHistory();
-
     }, [scope, isManager]);
 
     const formatAction = (action) => {
-
         if (!action) return "-";
 
         return action
@@ -76,58 +70,62 @@ function ApprovalHistoryPage() {
     };
 
     const formatDate = (date) => {
-
         if (!date) return "-";
-
         return new Date(date).toLocaleString();
     };
 
     const formatDateOnly = (date) => {
-
         if (!date) return "-";
-
         return new Date(date).toLocaleDateString();
     };
 
-    // Apply the selected search filter
-    const filteredHistory = useMemo(() => {
+    const getActionStyle = (action) => {
+        switch (action) {
+            case "CREATED":
+                return "bg-slate-100 text-slate-700";
+            case "SUBMITTED":
+            case "RESUBMITTED":
+                return "bg-blue-50 text-blue-700";
+            case "MANAGER_APPROVED":
+            case "FINANCE_APPROVED":
+                return "bg-emerald-50 text-emerald-700";
+            case "RETURNED":
+                return "bg-orange-50 text-orange-700";
+            case "REJECTED":
+                return "bg-red-50 text-red-700";
+            default:
+                return "bg-indigo-50 text-indigo-700";
+        }
+    };
 
+    const filteredHistory = useMemo(() => {
         const value = appliedFilter.value.trim().toLowerCase();
 
         if (!value) return history;
 
         return history.filter(record => {
-
             if (appliedFilter.type === "PERFORMER") {
-
                 return (record.actorName || "")
                     .toLowerCase()
                     .includes(value);
-
             }
 
             if (appliedFilter.type === "CLAIM_NUMBER") {
-
                 return (record.claimNumber || "")
                     .toLowerCase()
                     .includes(value);
-
             }
 
             if (appliedFilter.type === "DATE") {
-
                 return record.actedAt &&
                     record.actedAt.startsWith(value);
-
             }
 
             return true;
         });
-
     }, [history, appliedFilter]);
 
     const handleSearch = (e) => {
-
         e.preventDefault();
 
         setAppliedFilter({
@@ -137,7 +135,6 @@ function ApprovalHistoryPage() {
     };
 
     const handleReset = () => {
-
         setFilterType("CLAIM_NUMBER");
         setSearchValue("");
 
@@ -147,23 +144,15 @@ function ApprovalHistoryPage() {
         });
     };
 
-    
-
-    // Open complete claim audit
     const openAudit = async (claimId) => {
-
         try {
-
             setAuditLoading(true);
             setAuditError("");
             setSelectedAudit(null);
 
             const data = await getClaimAudit(claimId);
-
             setSelectedAudit(data);
-
         } catch (err) {
-
             console.error("Error loading claim audit:", err);
 
             setAuditError(
@@ -172,42 +161,47 @@ function ApprovalHistoryPage() {
                     : err.response?.data?.message ||
                       "Unable to load claim audit."
             );
-
         } finally {
-
             setAuditLoading(false);
         }
     };
 
     const closeAudit = () => {
-
         setSelectedAudit(null);
         setAuditError("");
     };
 
     const handlePrint = () => {
-
         window.print();
     };
 
     const handleDownloadPdf = async () => {
-    try {
-        await downloadClaimAuditPdf(selectedAudit.claimId);
-    } catch (err) {
-        console.error("PDF download failed:", err);
-        setAuditError("Unable to download the audit PDF.");
-    }
-};
+        try {
+            setPdfLoading(true);
+            await downloadClaimAuditPdf(selectedAudit.claimId);
+        } catch (err) {
+            console.error("PDF download failed:", err);
+            setAuditError("Unable to download the audit PDF.");
+        } finally {
+            setPdfLoading(false);
+        }
+    };
+
+    const headingTitle = isManager
+        ? scope === "MY_HISTORY"
+            ? "My Approval Activities"
+            : "Department Approval History"
+        : user?.role === "EMPLOYEE"
+            ? "My Claim History"
+            : "Organization Approval History";
 
     return (
-
-        <div className="max-w-7xl mx-auto space-y-6">
+        <div className="max-w-7xl mx-auto space-y-7">
 
             {/* Print styles */}
             <style>
                 {`
                     @media print {
-
                         body * {
                             visibility: hidden !important;
                         }
@@ -251,35 +245,41 @@ function ApprovalHistoryPage() {
             </style>
 
             {/* Page heading */}
-            <div>
-                <h1 className="text-2xl font-bold text-slate-800">
-                    Approval History
-                </h1>
+            <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-950 via-violet-750 to-violet-500 p-7 sm:p-8 text-white shadow-lg">
+                <div className="absolute -right-10 -top-20 w-64 h-64 rounded-full border border-white/10" />
+                <div className="absolute -right-2 -top-12 w-48 h-48 rounded-full border border-white/10" />
 
-                <p className="text-sm text-slate-500 mt-1">
-                    View and search records of claim creation,
-                    submission, approval and return activities.
-                </p>
-            </div>
+                <div className="relative z-10">
+                    <span className="text-xs font-semibold tracking-widest text-indigo-200 uppercase">
+                        Records and Compliance
+                    </span>
+
+                    <h1 className="text-3xl font-bold mt-3">
+                        Approval History
+                    </h1>
+
+                    <p className="text-sm sm:text-base text-indigo-100/80 mt-2 max-w-2xl">
+                        Track claim activities, review decisions and maintain
+                        a complete record of approval operations.
+                    </p>
+                </div>
+            </section>
 
             {/* Manager toggle */}
             {isManager && (
-
-                <div className="bg-white rounded-xl shadow-sm p-4">
-
-                    <p className="text-sm font-medium text-slate-700 mb-3">
+                <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                    <p className="text-sm font-semibold text-slate-700 mb-4">
                         Select History View
                     </p>
 
-                    <div className="flex flex-wrap gap-3">
-
+                    <div className="inline-flex flex-wrap gap-2 bg-slate-100 rounded-xl p-1">
                         <button
                             type="button"
                             onClick={() => setScope("MY_HISTORY")}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium ${
+                            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition ${
                                 scope === "MY_HISTORY"
-                                    ? "bg-blue-600 text-white"
-                                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                                    ? "bg-indigo-600 text-white shadow-sm"
+                                    : "text-slate-600 hover:text-indigo-700"
                             }`}
                         >
                             My History
@@ -288,484 +288,402 @@ function ApprovalHistoryPage() {
                         <button
                             type="button"
                             onClick={() => setScope("DEPARTMENT")}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium ${
+                            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition ${
                                 scope === "DEPARTMENT"
-                                    ? "bg-blue-600 text-white"
-                                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                                    ? "bg-indigo-600 text-white shadow-sm"
+                                    : "text-slate-600 hover:text-indigo-700"
                             }`}
                         >
                             My Department
                         </button>
-
                     </div>
-                </div>
+                </section>
             )}
 
-            {/* Search and filter */}
-            <div className="bg-white rounded-xl shadow-sm p-5">
-
-                <h2 className="text-lg font-semibold text-slate-800 mb-4">
-                    Search Approval History
-                </h2>
+            {/* Search panel */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                <div className="mb-5">
+                    <h2 className="text-lg font-bold text-slate-800">
+                        Search Records
+                    </h2>
+                    <p className="text-sm text-slate-500 mt-1">
+                        Find activities by claim number, performer or date.
+                    </p>
+                </div>
 
                 <form
                     onSubmit={handleSearch}
-                    className="flex flex-col md:flex-row gap-3"
+                    className="grid grid-cols-1 md:grid-cols-12 gap-3"
                 >
+                    <div className="md:col-span-3">
+                        <label className="block text-xs font-semibold text-slate-500 mb-2">
+                            Search By
+                        </label>
 
-                    <select
-                        value={filterType}
-                        onChange={(e) => setFilterType(e.target.value)}
-                        className="border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                        <option value="CLAIM_NUMBER">
-                            Claim Number
-                        </option>
+                        <select
+                            value={filterType}
+                            onChange={(e) => setFilterType(e.target.value)}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                        >
+                            <option value="CLAIM_NUMBER">Claim Number</option>
+                            <option value="PERFORMER">Performed By</option>
+                            <option value="DATE">Date</option>
+                        </select>
+                    </div>
 
-                        <option value="PERFORMER">
-                            Performed By
-                        </option>
+                    <div className="md:col-span-6">
+                        <label className="block text-xs font-semibold text-slate-500 mb-2">
+                            Search Value
+                        </label>
 
-                        <option value="DATE">
-                            Date
-                        </option>
-                    </select>
+                        <input
+                            type={filterType === "DATE" ? "date" : "text"}
+                            value={searchValue}
+                            onChange={(e) => setSearchValue(e.target.value)}
+                            placeholder={
+                                filterType === "CLAIM_NUMBER"
+                                    ? "Enter claim number..."
+                                    : filterType === "PERFORMER"
+                                        ? "Enter person's name..."
+                                        : "Select activity date..."
+                            }
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                        />
+                    </div>
 
-                    <input
-                        type={filterType === "DATE" ? "date" : "text"}
-                        value={searchValue}
-                        onChange={(e) => setSearchValue(e.target.value)}
-                        placeholder={
-                            filterType === "CLAIM_NUMBER"
-                                ? "Enter claim number..."
-                                : filterType === "PERFORMER"
-                                    ? "Enter person's name..."
-                                    : "Select activity date..."
-                        }
-                        className="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                    <div className="md:col-span-3 flex items-end gap-2">
+                        <button
+                            type="submit"
+                            className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-3 rounded-xl text-sm font-semibold transition"
+                        >
+                            Search
+                        </button>
 
-                    <button
-                        type="submit"
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-medium"
-                    >
-                        Search
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={handleReset}
-                        className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-5 py-2 rounded-lg text-sm font-medium"
-                    >
-                        Reset
-                    </button>
-
+                        <button
+                            type="button"
+                            onClick={handleReset}
+                            className="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition"
+                        >
+                            Reset
+                        </button>
+                    </div>
                 </form>
-
-            </div>
+            </section>
 
             {/* Error */}
             {error && (
-
-                <div className="bg-red-50 text-red-700 p-4 rounded-lg">
+                <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-sm">
                     {error}
                 </div>
-
             )}
 
             {/* History table */}
-            <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
+            <section className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <div className="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 className="text-lg font-bold text-slate-800">
+                            {headingTitle}
+                        </h2>
+                        <p className="text-sm text-slate-500 mt-1">
+                            Recorded claim activities and decisions.
+                        </p>
+                    </div>
 
-                <div className="flex justify-between items-center">
-
-                    <h2 className="text-lg font-semibold text-slate-800">
-
-                        {isManager
-                            ? scope === "MY_HISTORY"
-                                ? "My Approval Activities"
-                                : "Department Approval History"
-                            : user?.role === "EMPLOYEE"
-                                ? "My Claim History"
-                                : "Organization Approval History"}
-
-                    </h2>
-
-                    <span className="text-sm text-slate-500">
+                    <span className="inline-flex items-center px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold w-fit">
                         {filteredHistory.length} records
                     </span>
-
                 </div>
 
                 {loading ? (
-
-                    <p className="text-slate-500 py-4">
-                        Loading approval history...
-                    </p>
-
+                    <div className="py-16 text-center">
+                        <div className="w-10 h-10 mx-auto border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin" />
+                        <p className="text-sm text-slate-500 mt-4">
+                            Loading approval history...
+                        </p>
+                    </div>
                 ) : error ? (
-
-                    <p className="text-slate-500 py-4">
+                    <div className="py-12 text-center text-slate-500">
                         History could not be loaded.
-                    </p>
-
+                    </div>
                 ) : filteredHistory.length === 0 ? (
-
-                    <p className="text-slate-500 py-4">
-                        No approval history records found.
-                    </p>
-
+                    <div className="py-16 text-center">
+                        <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mb-4">
+                            ◷
+                        </div>
+                        <p className="font-semibold text-slate-700">
+                            No records found
+                        </p>
+                        <p className="text-sm text-slate-400 mt-1">
+                            Try changing your search criteria.
+                        </p>
+                    </div>
                 ) : (
-
                     <div className="overflow-x-auto">
-
                         <table className="w-full text-sm text-left">
-
-                            <thead className="bg-slate-50 text-slate-600">
-
+                            <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
                                 <tr>
-                                    <th className="p-3">Claim Number</th>
-                                    <th className="p-3">Action</th>
-                                    <th className="p-3">Performed By</th>
-                                    <th className="p-3">Date & Time</th>
-                                    <th className="p-3">Comment</th>
-                                    <th className="p-3">Details</th>
+                                    <th className="px-5 py-4 font-semibold">Claim Number</th>
+                                    <th className="px-5 py-4 font-semibold">Action</th>
+                                    <th className="px-5 py-4 font-semibold">Performed By</th>
+                                    <th className="px-5 py-4 font-semibold">Date & Time</th>
+                                    <th className="px-5 py-4 font-semibold">Comment</th>
+                                    <th className="px-5 py-4 font-semibold">Details</th>
                                 </tr>
-
                             </thead>
 
                             <tbody className="divide-y divide-slate-100">
-
                                 {filteredHistory.map(record => (
-
                                     <tr
                                         key={record.id}
-                                        className="hover:bg-slate-50"
+                                        className="hover:bg-indigo-50/30 transition-colors"
                                     >
-
-                                        <td className="p-3 font-medium text-blue-700 whitespace-nowrap">
+                                        <td className="px-5 py-4 font-semibold text-indigo-700 whitespace-nowrap">
                                             {record.claimNumber || "-"}
                                         </td>
 
-                                        <td className="p-3">
-                                            <span className="font-medium text-slate-800">
+                                        <td className="px-5 py-4">
+                                            <span className={`inline-flex px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${getActionStyle(record.action)}`}>
                                                 {formatAction(record.action)}
                                             </span>
                                         </td>
 
-                                        <td className="p-3 text-slate-700">
+                                        <td className="px-5 py-4 text-slate-700 whitespace-nowrap">
                                             {record.actorName || "-"}
                                         </td>
 
-                                        <td className="p-3 text-slate-600 whitespace-nowrap">
+                                        <td className="px-5 py-4 text-slate-500 whitespace-nowrap">
                                             {formatDate(record.actedAt)}
                                         </td>
 
-                                        <td className="p-3 text-slate-600 min-w-48">
-                                            {record.comment || "-"}
+                                        <td className="px-5 py-4 text-slate-600 min-w-48 max-w-xs">
+                                            <p className="truncate" title={record.comment || ""}>
+                                                {record.comment || "-"}
+                                            </p>
                                         </td>
 
-                                        <td className="p-3">
-
+                                        <td className="px-5 py-4">
                                             <button
                                                 type="button"
                                                 onClick={() => openAudit(record.claimId)}
-                                                className="text-blue-600 hover:text-blue-800 font-medium whitespace-nowrap"
+                                                className="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 font-semibold whitespace-nowrap"
                                             >
                                                 View Audit →
                                             </button>
-
                                         </td>
-
                                     </tr>
-
                                 ))}
-
                             </tbody>
-
                         </table>
-
                     </div>
-
                 )}
-
-            </div>
+            </section>
 
             {/* Audit loading */}
             {auditLoading && (
-
-                <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center">
-
-                    <div className="bg-white rounded-xl p-6 shadow-lg">
-                        Loading complete claim audit...
+                <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl p-8 shadow-2xl text-center">
+                        <div className="w-10 h-10 mx-auto border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin" />
+                        <p className="text-sm text-slate-600 mt-4">
+                            Loading complete claim audit...
+                        </p>
                     </div>
-
                 </div>
-
             )}
 
             {/* Audit error */}
-            {auditError && (
-
-                <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-
-                    <div className="bg-white rounded-xl p-6 max-w-md w-full">
-
-                        <p className="text-red-600 mb-4">
+            {auditError && !selectedAudit && (
+                <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl p-7 max-w-md w-full shadow-2xl">
+                        <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center text-xl mb-4">
+                            !
+                        </div>
+                        <h3 className="text-lg font-bold text-slate-800">
+                            Unable to open audit
+                        </h3>
+                        <p className="text-sm text-red-600 mt-2">
                             {auditError}
                         </p>
-
                         <button
                             onClick={() => setAuditError("")}
-                            className="bg-slate-800 text-white px-4 py-2 rounded-lg"
+                            className="mt-6 w-full bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-xl font-semibold"
                         >
                             Close
                         </button>
-
                     </div>
-
                 </div>
-
             )}
 
-            {/* Complete audit report */}
+            {/* Complete audit modal */}
             {selectedAudit && (
+                <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 overflow-y-auto p-3 sm:p-6">
+                    <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden">
 
-                <div className="fixed inset-0 bg-black/50 z-50 overflow-y-auto p-4 md:p-8">
-
-                    <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-xl">
-
-                        {/* Modal controls */}
-                        <div className="no-print flex justify-between items-center p-5 border-b">
-
-                            <h2 className="text-xl font-bold text-slate-800">
-                                Complete Claim Audit
-                            </h2>
+                        {/* Modal heading */}
+                        <div className="no-print bg-gradient-to-r from-slate-950 to-indigo-900 text-white px-6 py-5 flex justify-between items-center">
+                            <div>
+                                <p className="text-xs text-indigo-200 uppercase tracking-widest">
+                                    Audit Records
+                                </p>
+                                <h2 className="text-xl font-bold mt-1">
+                                    Complete Claim Audit
+                                </h2>
+                            </div>
 
                             <button
                                 onClick={closeAudit}
-                                className="text-slate-500 hover:text-red-600 text-2xl"
+                                className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-white text-2xl transition"
                                 aria-label="Close audit"
                             >
                                 ×
                             </button>
-
                         </div>
 
                         {/* Printable report */}
-                        <div className="audit-print-area p-6 space-y-6">
+                        <div className="audit-print-area p-6 sm:p-8 space-y-7">
 
-                            <div className="border-b pb-4">
-
-                                <h1 className="text-2xl font-bold text-slate-800">
+                            <div className="border-b border-slate-200 pb-5">
+                                <h1 className="text-2xl font-bold text-slate-900">
                                     Claim Audit Report
                                 </h1>
-
-                                <p className="text-sm text-slate-500 mt-1">
-                                    Complete record of claim activities
+                                <p className="text-sm text-slate-500 mt-2">
+                                    Complete record of claim activities and decisions.
                                 </p>
-
                             </div>
 
                             {/* Claim information */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <section>
+                                <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-5">
+                                    Claim Information
+                                </h3>
 
-                                <div>
-                                    <p className="text-xs text-slate-500">
-                                        Claim Number
-                                    </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
+                                    {[
+                                        ["Claim Number", selectedAudit.claimNumber],
+                                        ["Employee", selectedAudit.employeeName],
+                                        ["Purpose", selectedAudit.purpose],
+                                        ["Destination", selectedAudit.destination],
+                                        ["Start Date", formatDateOnly(selectedAudit.startDate)],
+                                        ["End Date", formatDateOnly(selectedAudit.endDate)],
+                                        ["Current Status", formatAction(selectedAudit.status)]
+                                    ].map(([label, value]) => (
+                                        <div key={label}>
+                                            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                                {label}
+                                            </p>
+                                            <p className="font-semibold text-slate-800 mt-1">
+                                                {value || "-"}
+                                            </p>
+                                        </div>
+                                    ))}
 
-                                    <p className="font-semibold text-slate-800">
-                                        {selectedAudit.claimNumber}
-                                    </p>
+                                    {selectedAudit.showCreatedAt && (
+                                        <div>
+                                            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                                Created At
+                                            </p>
+                                            <p className="font-medium text-slate-800 mt-1">
+                                                {formatDate(selectedAudit.createdAt)}
+                                            </p>
+                                        </div>
+                                    )}
                                 </div>
 
-                                <div>
-                                    <p className="text-xs text-slate-500">
-                                        Employee
-                                    </p>
-
-                                    <p className="font-semibold text-slate-800">
-                                        {selectedAudit.employeeName}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs text-slate-500">
-                                        Purpose
-                                    </p>
-
-                                    <p className="font-medium text-slate-800">
-                                        {selectedAudit.purpose}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs text-slate-500">
-                                        Destination
-                                    </p>
-
-                                    <p className="font-medium text-slate-800">
-                                        {selectedAudit.destination}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs text-slate-500">
-                                        Start Date
-                                    </p>
-
-                                    <p className="font-medium text-slate-800">
-                                        {formatDateOnly(selectedAudit.startDate)}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs text-slate-500">
-                                        End Date
-                                    </p>
-
-                                    <p className="font-medium text-slate-800">
-                                        {formatDateOnly(selectedAudit.endDate)}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs text-slate-500">
-                                        Current Status
-                                    </p>
-
-                                    <p className="font-semibold text-blue-700">
-                                        {formatAction(selectedAudit.status)}
-                                    </p>
-                                </div>
-
-                                {selectedAudit.showCreatedAt && (
-                                <div>
-                                    <p className="text-xs text-slate-500">
-                                        Created At
-                                    </p>
-
-                                    <p className="font-medium text-slate-800">
-                                        {formatDate(selectedAudit.createdAt)}
-                                    </p>
-                                </div>
+                                {selectedAudit.description && (
+                                    <div className="mt-6 pt-5 border-t border-slate-100">
+                                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                            Description
+                                        </p>
+                                        <p className="text-slate-700 mt-2 leading-relaxed whitespace-pre-wrap">
+                                            {selectedAudit.description}
+                                        </p>
+                                    </div>
                                 )}
-
-                            </div>
-
-                            {selectedAudit.description && (
-
-                                <div>
-                                    <p className="text-xs text-slate-500">
-                                        Description
-                                    </p>
-
-                                    <p className="text-slate-700 mt-1">
-                                        {selectedAudit.description}
-                                    </p>
-                                </div>
-
-                            )}
+                            </section>
 
                             {/* Timeline */}
-                            <div className="border-t pt-5">
-
-                                <h3 className="text-lg font-bold text-slate-800 mb-5">
+                            <section className="border-t border-slate-200 pt-6">
+                                <h3 className="text-lg font-bold text-slate-800 mb-6">
                                     Approval Timeline
                                 </h3>
 
                                 {selectedAudit.history?.length > 0 ? (
-
                                     <div className="space-y-5">
-
                                         {selectedAudit.history.map((event, index) => (
-
-                                            <div
-                                                key={event.id}
-                                                className="flex gap-4"
-                                            >
-
+                                            <div key={event.id} className="flex gap-4">
                                                 <div className="flex flex-col items-center">
-
-                                                    <div className="w-3 h-3 rounded-full bg-blue-600 mt-1" />
+                                                    <div className="w-9 h-9 shrink-0 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center font-bold text-sm">
+                                                        {index + 1}
+                                                    </div>
 
                                                     {index !== selectedAudit.history.length - 1 && (
                                                         <div className="w-0.5 flex-1 bg-slate-200 mt-2" />
                                                     )}
-
                                                 </div>
 
-                                                <div className="pb-3 flex-1">
+                                                <div className="flex-1 pb-5">
+                                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                                        <span className={`inline-flex w-fit px-3 py-1.5 rounded-full text-xs font-semibold ${getActionStyle(event.action)}`}>
+                                                            {formatAction(event.action)}
+                                                        </span>
 
-                                                    <p className="font-semibold text-slate-800">
-                                                        {formatAction(event.action)}
-                                                    </p>
+                                                        <span className="text-xs text-slate-400">
+                                                            {formatDate(event.actedAt)}
+                                                        </span>
+                                                    </div>
 
-                                                    <p className="text-sm text-slate-600 mt-1">
-                                                        Performed by: {event.actorName || "-"}
-                                                    </p>
-
-                                                    <p className="text-xs text-slate-500 mt-1">
-                                                        {formatDate(event.actedAt)}
+                                                    <p className="text-sm text-slate-700 mt-3">
+                                                        <span className="font-semibold">Performed by:</span>{" "}
+                                                        {event.actorName || "-"}
                                                     </p>
 
                                                     {event.comment && (
-
-                                                        <div className="mt-2 bg-slate-50 rounded-lg p-3 text-sm text-slate-700">
+                                                        <div className="mt-3 bg-slate-50 border border-slate-100 rounded-xl p-4 text-sm text-slate-700 whitespace-pre-wrap">
                                                             {event.comment}
                                                         </div>
-
                                                     )}
-
                                                 </div>
-
                                             </div>
-
                                         ))}
-
                                     </div>
-
                                 ) : (
-
-                                    <p className="text-slate-500">
+                                    <p className="text-slate-500 py-5">
                                         No approval events have been recorded.
                                     </p>
-
                                 )}
-
-                            </div>
-
+                            </section>
                         </div>
 
-                        {/* Bottom controls */}
-                        <div className="no-print border-t p-5 flex justify-end gap-3">
+                        {/* Modal controls */}
+                        <div className="no-print border-t border-slate-200 bg-slate-50 px-6 py-5 flex flex-col sm:flex-row justify-end gap-3">
+                            <button
+                                type="button"
+                                onClick={handlePrint}
+                                className="px-5 py-3 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-semibold text-sm transition"
+                            >
+                                Print Report
+                            </button>
 
                             {isSuperAdmin && (
-
                                 <button
                                     type="button"
                                     onClick={handleDownloadPdf}
-                                    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-medium"
+                                    disabled={pdfLoading}
+                                    className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition disabled:opacity-50"
                                 >
-                                    Download PDF
+                                    {pdfLoading ? "Preparing PDF..." : "↓ Download PDF"}
                                 </button>
-
                             )}
 
                             <button
                                 type="button"
                                 onClick={closeAudit}
-                                className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-5 py-2 rounded-lg font-medium"
+                                className="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition"
                             >
                                 Close
                             </button>
-
                         </div>
-
                     </div>
-
                 </div>
-
             )}
 
         </div>
